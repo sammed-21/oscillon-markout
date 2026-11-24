@@ -1,0 +1,40 @@
+# Metric NVDA/USDG through NVDA's Nov 16–24, 2026 week
+
+On-chain reconstruction of every swap in Metric's NVDA/USDG pool on Robinhood Chain
+(`0xbc6426cdbce142dfbff33303dc0923509f61eedc`), marked against Hyperliquid's 24/7 `xyz:NVDA` perp.
+
+## Re-run
+
+Python 3.11, `requests` and `matplotlib`. Every script reads and writes `data/`.
+
+```
+# 1. Fetch (network; already done, outputs are in data/)
+python3 scan.py 115340614 121989925 swaps.json        # Swap events, Nov 16 00:00 UTC -> block 121989925
+python3 transfers.py 115340614 121989925              # NVDA + USDG transfers in/out of the pool, end balances
+python3 anchors.py 115340614 121989925 1000           # block timestamps every 1,000 blocks (logs carry none)
+# Hyperliquid candles: POST https://api.hyperliquid.xyz/info {"type":"candleSnapshot","req":{"coin":"xyz:NVDA","interval":"1m"|"5m"|"15m",...}}
+#   -> data/hl_1m.json, hl_5m.json, hl_15m.json (Hyperliquid keeps only the latest 5,000 candles per interval)
+
+# 2. Analyse (offline)
+python3 week.py      # reconciles swap events with token transfers; rebuilds starting balance; writes week.pkl
+python3 week2.py     # pool value path every 5 minutes -> series.json
+python3 week3.py     # per-day and per-window stats (pricing, median gap, weekend LP result) -> week_stats.json
+python3 periods.py   # LP vs holding per period, split into pricing + inventory -> periods.json
+python3 charts.py "$PWD"   # the five PNGs
+```
+
+## Definitions
+
+- **Pricing (at trade):** each swap's token change valued at the 24/7 price at that moment, `ΔNVDA·p + ΔUSDG`. Positive = LPs got a better price than the market. Fees are inside it.
+- **LP vs holding:** pool value change minus deposits and withdrawals, against holding the tokens the pool held at the period start. Difference = pricing + inventory, where inventory = `Σ ΔNVDA·(p_end − p)`.
+- **Weekend LP result:** swap flows from Friday 4 pm ET to Sunday 8 pm ET, valued at the close of the first 15-minute candle after Sunday 8 pm ET.
+- **Swap event layout** (`0x97348197…`): `[uint256 unknown][int128 pool ΔNVDA, 1e18][int128 pool ΔUSDG, 1e6][int128 fee in USD, 1e18][int128 unused]`.
+
+## Known limits
+
+- The 24/7 price is interpolated inside each candle: 1-minute from Nov 20 18:06 UTC, 5-minute before. Per-trade figures before that are approximate.
+- Swap timestamps are interpolated between block anchors about 100 seconds apart.
+- Non-swap transfers are treated as LP deposits and withdrawals. 767 of those transactions move both tokens the same way; 317 move one token.
+- The cause of the 94-minute gap without swaps on Nov 23 (13:55:46 to 15:29:33 UTC) is not visible on-chain.
+
+Earlier weekends (Oct 16 – Nov 13) are rebuilt in `../` (`scan.py`, `analyze.py`).
