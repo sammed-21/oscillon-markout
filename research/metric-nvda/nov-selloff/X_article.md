@@ -1,23 +1,25 @@
 TITLE
-The pool priced NVDA's wildest week right. LPs still lost to holding.
+What a propAMM LP actually held through NVDA's gap
 
 HEADER IMAGE
 0_lp_vs_hold.png
 
 ---
 
-In the week of Nov 16, NVDA's 24/7 price fell 24% from Monday to Friday's close, then jumped 17% in five minutes on Monday morning, Nov 23.
+[ZEA NAME/HANDLE]'s 42-day markout of Metric ([ZEA LINK]) showed propAMM LPs keep more edge per trade than passive AMM LPs. He also flagged the part a markout can't see: what an LP actually holds when the price gaps. This piece measures that half, for one pool through one very bad week.
 
-Metric's NVDA/USDG pool on Robinhood Chain tracked the 24/7 price through all of it, with a median gap of 9.4 bp. Its LPs still ended the week behind simply holding the same tokens: −3.65% against −1.08%.
+The pool is Metric's NVDA/USDG on Robinhood Chain. In the week of Nov 16, NVDA's 24/7 price fell 24% from Monday to Friday's close, then jumped 17% in five minutes on Monday morning, Nov 23.
 
-We rebuilt every swap in the pool from raw chain data to see why: 25,430 swaps and $9.3M of volume, from Monday, Nov 16 to Tuesday morning, Nov 24. Code and data: [REPO LINK]
+The edge held up: the pool tracked the 24/7 price within 9.4 bp (median) and earned LPs +$5,869 at the trade. The inventory didn't. Over the week, LPs ended behind simply holding the same tokens: −3.65% against −1.08%.
+
+We rebuilt every swap from raw chain data: 25,430 swaps and $9.3M of volume, Monday Nov 16 to Tuesday morning Nov 24. Code and data: [REPO LINK]
 
 TL;DR
 
-- Over the week, LPs trailed holding by $12,938.
-- It wasn't pricing. Valued against the 24/7 market at the moment of each trade, swaps earned LPs +$5,869 (6.3 bp).
-- It was inventory: −$18,807. Most of it came on Monday, when the pool sold a net 1,405 NVDA at $131 to $140 in the hours before the price jumped to $159.
-- It cuts both ways. During the slide the pool sold NVDA on the way down, and LPs beat holding by $42k.
+- Over the week, LPs trailed holding by $12.9k: pricing +$5.9k, inventory −$18.8k.
+- The per-trade edge is the markout half, and it agrees with the propAMM case: positive on 7 of 8 days, 6.3 bp of volume.
+- The inventory half is where LPs lost. Between Sunday 8 pm ET and the jump, traders bought a net 1,405 NVDA from the pool at $131 to $140. Minutes later it was worth $159.
+- It isn't one-directional. During the slide, traders bought NVDA from the pool on the way down, and LPs beat holding by $42k.
 - At the jump minute the pool filled one $99k order, then executed no swaps for 94 minutes.
 - Weekends stay LP-positive: six in a row, +$18,051 on $25.9M.
 
@@ -80,7 +82,9 @@ WHAT THIS DOES AND DOESN'T SHOW
 
 - Over the week, LPs trailed holding by $12.9k: pricing +$5.9k, inventory −$18.8k. Good per-trade pricing did not offset the inventory.
 - One week can't tell you whether that's structural. The same mechanics helped LPs by $42k during the slide.
-- It does not compare Metric with a passive AMM. That needs the same measurement on a passive NVDA pool over the same days, which is our next study.
+- Our per-trade edge is measured at the instant of each trade against Hyperliquid's perp. [ZEA NAME]'s markouts use [HIS REFERENCE AND HORIZONS], so the bp figures aren't directly comparable.
+- It covers one pool: NVDA/USDG on Robinhood Chain. [IF ZEA'S STOCK POOL IS NVDAB ON BNB CHAIN: His NVDAB figures are a different token on a different chain.]
+- It does not compare this pool with a passive AMM over the same days. That needs the same measurement on a passive NVDA pool, which is our next study.
 - LP results are marked to market at the 24/7 price, not realized profit. They include fees and exclude LP deposits and withdrawals.
 - The 24/7 reference is Hyperliquid's xyz:NVDA perp: 1-minute candles from Nov 20 18:06 UTC, 5-minute before that. Per-trade numbers before Friday afternoon are approximate.
 
