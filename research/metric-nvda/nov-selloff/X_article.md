@@ -12,7 +12,7 @@ The pool is Metric's NVDA/USDG on Robinhood Chain. In the week of Nov 16, NVDA's
 
 The edge held up: the pool tracked the 24/7 price within 9.4 bp (median) and earned LPs +$5,869 at the trade. The inventory didn't. Over the week, LPs ended behind simply holding the same tokens: −4.1% against −1.1%.
 
-We rebuilt every swap from raw chain data: 25,430 swaps and $9.3M of volume, Monday Nov 16 to Tuesday morning Nov 24. Code, data and a script that re-checks every number below: [REPO LINK]
+We rebuilt every swap from raw chain data: 25,430 swaps and $9.3M of volume, Monday Nov 16 to Tuesday morning Nov 24. Code and data: [REPO LINK]. Every number below is re-checked by one script: run python3 verify.py --chain and it re-reads the chain itself.
 
 TL;DR
 
@@ -61,13 +61,13 @@ So this is not a stale-price story. The pool didn't hand out bad prices. It ende
 
 [Image: 2_jump_minute.png]
 
-At 13:55:46 UTC on Monday, as NVDA started to jump, one swap took 709.5 NVDA from the pool for $99,000, at $139.53 each.
+At 13:55:46 UTC on Monday, as NVDA started to jump, one swap took 709.5 NVDA from the pool for $99,000, at $139.53 each (tx 0x2375a692…).
 
 That price was inside the 24/7 market's range for that minute ($135.91 to $143.66). The perp closed the minute at $143.66 and opened at $159.59 five minutes later. Against our estimate of the 24/7 price at that second (interpolated inside the minute), LPs gave up about $1,900 on this fill.
 
 Then no swap executed for 94 minutes, through the steepest part of the move and the Nasdaq open. In those 94 minutes the pool logged 19 LP withdrawals. In every other 94-minute window that week the median was 2, and the busiest had 13.
 
-Trading resumed at 15:29:33 with the same order shape: 582 NVDA for $99,000 at $170.10, inside that minute's 24/7 range. Both fills went through the same contract and delivered NVDA to the same address, but were sent by different wallets.
+Trading resumed at 15:29:33 with the same order shape: 582 NVDA for $99,000 at $170.10, inside that minute's 24/7 range (tx 0x1706cb18…). Both fills went through the same contract and delivered NVDA to the same address, but were sent by different wallets.
 
 The pool emitted nothing that looks like a pause: apart from the withdrawals and four deposits, its only event in the gap was the daily sweep. We can't tell from the chain alone whether swaps were paused or simply not routed. That question is for the Metric team.
 
@@ -88,6 +88,7 @@ WHAT THIS DOES AND DOESN'T SHOW
 - Over the week, LPs trailed holding by $15.1k: pricing +$5.9k, inventory −$18.8k, sweeps −$2.1k. Good per-trade pricing did not offset the inventory.
 - One week can't tell you whether that's structural. The same mechanics helped LPs by $40.8k during the slide.
 - We count the daily sweep as a cost to LPs when it happens. If it turns out to be paid back to LPs, the week's gap is $12.9k instead of $15.1k.
+- The 24/7 reference is Hyperliquid's traded perp price, which ran a median 5 bp above its oracle price that week. Measured against the oracle instead, pricing is +$6.5k and inventory −$19.5k; LPs vs holding stays at $15.1k, because it depends only on the start and end prices.
 - Our per-trade edge is measured at the instant of each trade against Hyperliquid's perp. [ZEA NAME]'s markouts use [HIS REFERENCE AND HORIZONS], so the bp figures aren't directly comparable.
 - It covers one pool: NVDA/USDG on Robinhood Chain. [IF ZEA'S STOCK POOL IS NVDAB ON BNB CHAIN: His NVDAB figures are a different token on a different chain.]
 - It does not compare this pool with a passive AMM over the same days. That needs the same measurement on a passive NVDA pool, which is our next study.
@@ -102,6 +103,6 @@ METHOD
 - LP vs holding: pool value change minus LP deposits and withdrawals, against holding the tokens the pool held at the start of each period. The difference splits exactly into pricing (each swap against the 24/7 price at that moment), inventory (swap flows marked to the period's end price) and the sweep.
 - Times are UTC; the week starts Mon Nov 16 00:00. Weekend: Friday 4 pm ET to Sunday 8 pm ET. Sunday 8 pm ET is marked at the close of the first 15-minute candle after it ($133.17) everywhere in this piece.
 - The two $99k fills: 0x2375a692ed546b00b1838a7d4060b668eb4d58f322a6051c13381d697f70ad8b (13:55:46) and 0x1706cb1826c57f83c2823842e9c0a23580091b00789a5967480f06b3be14d696 (15:29:33).
-- verify.py recomputes every number in this piece from the raw files, without the analysis code, and asserts it. With --chain it also re-reads the swaps, the gap and both fills from the chain. The raw data is committed with SHA-256 hashes, because Hyperliquid only serves recent candles.
+- verify.py recomputes every number in this piece from the raw files, without the analysis code, checks each one against the text of this article, and fails if any differ. With --chain it also re-reads from the chain the swap counts, the gap, both fills, the sweeps and the pool's balances. The raw data is committed with SHA-256 hashes, because Hyperliquid only serves recent candles.
 
 Everything here re-runs from the repo: [REPO LINK]. If you find a mistake, tell us.

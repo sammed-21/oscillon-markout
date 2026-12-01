@@ -15,6 +15,9 @@ python3 anchors.py 115340614 121989925 1000           # block timestamps every 1
 python3 sweeps.py 121989924                           # the pool's daily sweep events since deploy -> sweeps.json
 # Hyperliquid candles: POST https://api.hyperliquid.xyz/info {"type":"candleSnapshot","req":{"coin":"xyz:NVDA","interval":"1m"|"5m"|"15m",...}}
 #   -> data/hl_1m.json, hl_5m.json, hl_15m.json (Hyperliquid keeps only the latest 5,000 candles per interval)
+#   pulled 2026-11-24 ~05:44 UTC: 1m covers Nov 20 18:06 -> Nov 24 05:25 UTC, 5m from Nov 6 20:50, 15m from Oct 15.
+#   These candles have since expired from the API; the committed files (hashes in data/SHA256SUMS) are the only copy.
+# Hourly perp premium over oracle: POST {"type":"fundingHistory","coin":"xyz:NVDA",...} -> data/hl_funding.json (pulled 2026-12-01)
 
 # 2. Analyse (offline)
 python3 week.py      # reconciles swap events with token transfers; rebuilds starting balance; writes week.pkl
@@ -25,7 +28,8 @@ python3 charts.py "$PWD"   # the five PNGs
 
 # 3. Check (independent of everything above)
 python3 verify.py            # recomputes every number in X_article.md from the raw files and asserts it; checks data/SHA256SUMS
-python3 verify.py --chain    # also re-reads swaps, the 94-minute gap and both $99k fills from the chain
+python3 verify.py --chain    # also re-reads from the chain: swap counts (week and weekend), the gap, both fills, sweeps,
+                             # and pool balances (balanceOf at a recent block rolled back to the end block and to Sun 8 pm)
 ```
 
 ## Definitions

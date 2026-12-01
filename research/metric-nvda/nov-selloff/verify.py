@@ -7,6 +7,13 @@ period are recomputed here from scratch, and each published figure is one assert
     python3 verify.py            # offline: hash check + recompute + assert
     python3 verify.py --chain    # also re-check the on-chain spot facts against Robinhood Chain's public RPC
     python3 verify.py --hashes   # (re)write data/SHA256SUMS after a deliberate data refresh
+
+Three kinds of check:
+  1. numeric: each recomputed figure against the value the article states, with a tolerance no wider than the
+     article's rounding (a tolerance that could hide a sign error fails on its own);
+  2. text: the recomputed figure, formatted the way the article prints it, must appear in X_article.md verbatim,
+     so the article can't drift from the data;
+  3. --chain: facts re-read from Robinhood Chain, independent of every file in data/.
 """
 import json, os, sys, bisect, hashlib, statistics, datetime as dt
 from collections import defaultdict
@@ -15,15 +22,16 @@ HERE = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(HERE, 'data'
 J = lambda *p: json.load(open(os.path.join(*p)))
 utc = lambda y, m, d, h=0, mi=0, s=0: int(dt.datetime(y, m, d, h, mi, s, tzinfo=dt.timezone.utc).timestamp())
 fails = []; n_ok = 0
+ART = open(os.path.join(HERE, 'X_article.md')).read()
 def chk(name, got, want, tol):
     global n_ok
-    ok = abs(got - want) <= tol
+    ok = abs(got - want) <= tol and (want == 0 or tol < abs(want))   # tolerance must never be able to flip a sign
     print(f"{'ok  ' if ok else 'FAIL'} {name:<62} got {got:>14,.4f}   article {want:>12,}")
     if ok: n_ok += 1
     else: fails.append(name)
 
 # ---------- 0. raw-data hashes ----------
-RAW = [os.path.join('data', f) for f in ('swaps.json', 'transfers.json', 'sweeps.json', 'anchors.json', 'hl_1m.json', 'hl_5m.json', 'hl_15m.json', 'yahoo_1d.json')] + \
+RAW = [os.path.join('data', f) for f in ('swaps.json', 'transfers.json', 'sweeps.json', 'anchors.json', 'hl_1m.json', 'hl_5m.json', 'hl_15m.json', 'hl_funding.json', 'yahoo_1d.json')] + \
       [os.path.join('..', 'data', f) for f in ('sw1016.json', 'sw1023.json', 'sw1030.json', 'sw1106.json', 'sw1113.json', 'hl15m.json', 'yahoo_nvda.json')]
 sha = lambda p: hashlib.sha256(open(os.path.join(HERE, p), 'rb').read()).hexdigest()
 SUMS = os.path.join(D, 'SHA256SUMS')
@@ -204,7 +212,62 @@ WK = [(1793998800, 1794186000), (1794603600, 1794790800), (utc(2026, 11, 20, 21)
 chk('sweeps inside the last three weekend windows, $', sum(x['usd'] for x in SWL if any(a <= x['t'] < b for a, b in WK)), 1000, 10)
 chk('no sweeps inside the first three weekend windows', float(not any(x['t'] < 1793390400 + 200000 for x in SWL)), 1, 0)
 
-# ---------- 8. on-chain spot checks (optional, needs network) ----------
+# ---------- 8. reference-price sensitivity: perp oracle instead of perp trades ----------
+print('== oracle price instead of perp trade price')
+PM = {x['time'] // 3600000 * 3600: float(x['premium']) for x in J(D, 'hl_funding.json')}   # hourly perp premium over oracle
+def opx(t):                        # oracle estimate: trade-candle price with the premium of the hour containing t removed
+    h = int(t) // 3600 * 3600 + 3600; return px(t) / (1 + PM[h])
+OPR = sum(x['dnvda'] * opx(x['t']) + x['dusdg'] for x in SW)
+OPe = R['week']['Pb']; OINV = sum(x['dnvda'] * (OPe - opx(x['t'])) for x in SW)
+chk('oracle basis: week pricing, $k', OPR / 1e3, 6.5, 0.05); chk('oracle basis: week pricing, bp', OPR / VOL * 1e4, 7.0, 0.05)
+chk('oracle basis: week inventory, $k', OINV / 1e3, -19.5, 0.05)
+chk('oracle basis: LPs vs holding unchanged (same start/end marks), $', (OPR + OINV + R['week']['sw']) - (R['week']['lp'] - R['week']['hold']), 0, 0.01)
+chk('perp premium over oracle that week, median bp', statistics.median(v for h, v in PM.items() if utc(2026, 11, 16) <= h <= END + 3600) * 1e4, 5, 0.5)
+
+# ---------- 9. every recomputed figure, formatted as printed, must appear in the article ----------
+print('== figures as printed in X_article.md')
+k1 = lambda v: f'${abs(v) / 1e3:.1f}k'; k0 = lambda v: f'${abs(v) / 1e3:.0f}k'; d0 = lambda v: f'${abs(v):,.0f}'; d2 = lambda v: f'${v:,.2f}'
+pc = lambda v, n=1: ('−' if v < 0 else '+') + f'{abs(v):.{n}f}%'; n0 = lambda v: f'{abs(v):,.0f}'; bp = lambda v: f'{v:.1f} bp'
+def txt(name, s):
+    global n_ok
+    ok = s in ART
+    print(f"{'ok  ' if ok else 'FAIL'} {'text: ' + name:<62} looks for  {s}")
+    if ok: n_ok += 1
+    else: fails.append('text: ' + name)
+dk = lambda k: R[k]['lp'] - R[k]['hold']
+for k, lab in (('slide', 'slide'), ('weekend', 'weekend'), ('jump', 'jump')):
+    txt(f'{lab} line', f"LPs {pc(pct(R[k], 'lp'))}, holding {pc(pct(R[k], 'hold'))}. LPs did {k1(dk(k))} {'better' if dk(k) > 0 else 'worse'}.")
+txt('week line', f"LPs {pc(pct(R['week'], 'lp'))}, holding {pc(pct(R['week'], 'hold'))}. LPs did {k1(dk('week'))} worse.")
+txt('week headline', f"{pc(pct(R['week'], 'lp'))} against {pc(pct(R['week'], 'hold'))}")
+txt('week decomposition', f"trailed holding by {k1(dk('week'))}: pricing +{k1(R['week']['pr'])}, inventory −{k1(R['week']['inv'])}")
+txt('week gap without sweeps', f"the week's gap is {k1(dk('week') - R['week']['sw'])} instead of {k1(dk('week'))}")
+txt('slide NVDA move', f"NVDA {pc((R['slide']['Pb'] / R['slide']['Pa'] - 1) * 100, 0)}"); txt('jump NVDA move', f"NVDA {pc((R['jump']['Pb'] / R['jump']['Pa'] - 1) * 100, 0)}")
+txt('weekend NVDA move', f"NVDA {pc((R['weekend']['Pb'] / R['weekend']['Pa'] - 1) * 100, 0)}")
+txt('LP deposits', f"(a net {k0(R['slide']['dep'])}) and over the weekend ({k0(R['weekend']['dep'])}), so the pool went into Monday worth {k0(R['jump']['Va'])}")
+txt('sweeps in the week', f"{d0(R['week']['sw_t'])} over the week"); txt('sweeps, rounded', f"{k1(R['week']['sw'])} the pool swept out")
+txt('swaps and volume', f"{len(SW):,} swaps and ${VOL / 1e6:.1f}M of volume"); txt('swap txs', f"All {len(ev_tx):,} swap transactions match")
+txt('pricing $', f"+{d0(at(SW))}"); txt('pricing bp', f"{bp(at(SW) / VOL * 1e4)} of volume"); txt('median gap', f"within {bp(gap(SW))} (median)")
+txt('Friday gap', bp(gap(win(utc(2026, 11, 20, 14, 30), utc(2026, 11, 20, 21))))); txt('fees', f"Fees were {d0(fees)} of that, {bp(fees / VOL * 1e4)}")
+txt('near-zero-fee swaps', f"about {round(sum(r < 0.1 for r in rates), -2):,} swaps paid almost no fee"); txt('positive days', f"{sum(v > 0 for v in days)} of 8 days")
+txt('weekend swaps/volume', f"{len(w):,} swaps and ${sum(abs(x['dusdg']) for x in w) / 1e6:.2f}M")
+txt('weekend trading result', f"+{d0(nN * P_SUN + sum(x['dusdg'] for x in w))}: +{d0(at(w))} from pricing and +{d0(sum(x['dnvda'] * (P_SUN - x['ref']) for x in w))} from inventory")
+txt('weekend buys', f"bought {n0(sum(x['dnvda'] for x in b_))} NVDA over the weekend at an average 24/7 price of {d2(sum(x['dnvda'] * x['ref'] for x in b_) / sum(x['dnvda'] for x in b_))}")
+txt('weekend sells', f"sold {n0(-sum(x['dnvda'] for x in s_))} at {d2(sum(x['dnvda'] * x['ref'] for x in s_) / sum(x['dnvda'] for x in s_))}")
+txt('weekend net NVDA', f"net {n0(nN)} NVDA"); txt('weekend sweep', f"After the {d0(-R['weekend']['sw'])} swept out that weekend, LPs finished {k1(dk('weekend'))} ahead")
+txt('Fri close -> Sun', f"{d2(YC['11-20'])} Friday close to {d2(P_SUN)} by Sunday 8 pm ET ({pc((P_SUN / YC['11-20'] - 1) * 100)})")
+txt('overnight NVDA', f"traders bought {n0(-sum(x['dnvda'] for x in pre))} NVDA overnight at ${min(x['fill'] for x in pre):.0f} to ${max(x['fill'] for x in pre):.0f}")
+txt('jump fill', f"{-f1['dnvda']:.1f} more in one fill at {d2(f1['fill'])}"); txt('Tuesday mark', f"Tuesday morning's {d2(R['jump']['Pb'])}")
+txt('1,405 NVDA cost', f"those {n0(-sum(x['dnvda'] for x in pre) - f1['dnvda'])} NVDA cost LPs {k1(sum(x['dnvda'] * (R['jump']['Pb'] - x['ref']) for x in pre + [f1]))}")
+txt('after the jump', f"Trades after the jump won back {k1(sum(x['dnvda'] * (R['jump']['Pb'] - x['ref']) for x in post))}")
+txt('jump minute range', f"({d2(float(m['l']))} to {d2(float(m['h']))})"); txt('five minutes later', f"opened at {d2(o5)} five minutes later")
+txt('fill give-up', f"about ${round(-(f1['dnvda'] * f1['ref'] + f1['dusdg']), -2):,.0f} on this fill")
+txt('gap withdrawals', f"logged {sum(1 for b, _ in wd if f1['blk'] < b < f2['blk'])} LP withdrawals"); txt('baseline', f"the median was {statistics.median(cnt):.0f}, and the busiest had {max(cnt)}")
+txt('resume fill', f"{-f2['dnvda']:.0f} NVDA for $99,000 at {d2(f2['fill'])}")
+txt('six weekends', f"+{d0(tot)} on ${vol / 1e6:.1f}M of weekend volume, about {tot / vol * 1e4:.0f} bp")
+txt('catch-up sweep', f"{d0(SWL[0]['usd'])} catch-up"); txt('oracle line', f"pricing is +{k1(OPR)} and inventory −{k1(OINV)}")
+for f in (f1, f2): txt(f"tx hash {f['tx'][:10]}", f['tx'])
+
+# ---------- 10. on-chain spot checks (optional, needs network) ----------
 if '--chain' in sys.argv:
     print('== on-chain (Robinhood Chain public RPC)')
     import requests
@@ -235,6 +298,42 @@ if '--chain' in sys.argv:
     for s in range(115340614, 121989925, 50000):
         n += len(rpc('eth_getLogs', [{'address': POOL, 'topics': [SWAP], 'fromBlock': hex(s), 'toBlock': hex(min(121989924, s + 49999))}]))
     chk('on-chain swap events, blocks 115340614-121989924', n, 25430, 0)
+    def block_at(t):               # first block with timestamp >= t
+        lo, hi = 115340614, 121989924
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if bt(mid) < t: lo = mid + 1
+            else: hi = mid
+        return lo
+    bF, bS = block_at(utc(2026, 11, 20, 21)), block_at(SUN)
+    nw = sum(len(rpc('eth_getLogs', [{'address': POOL, 'topics': [SWAP], 'fromBlock': hex(s), 'toBlock': hex(min(bS - 1, s + 49999))}])) for s in range(bF, bS, 50000))
+    chk('on-chain swap events, Fri 21:00 -> Sun 8 pm ET (exact block times)', nw, 6473, 0)
+    # Pool balance: the public RPC keeps state only for recent blocks, so read balanceOf at a recent block H and roll it
+    # back through every NVDA/USDG transfer in or out of the pool after the block in question, fetched fresh here.
+    TOK = {'NVDA': ('0xd0601ce157db5bdc3162bbac2a2c8af5320d9eec', 1e18), 'USDG': ('0x5fc5360d0400a0fd4f2af552add042d716f1d168', 1e6)}
+    TT = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'; PT = '0x' + '0' * 24 + POOL[2:]
+    H = int(rpc('eth_blockNumber', []), 16) - 200   # a recent block whose state the public RPC still serves
+    def flows(tok, lo, hi):        # list of (block, signed amount) for transfers in/out of the pool, lo <= block <= hi
+        a, dec = TOK[tok]; out = []; step = 200000; b = lo
+        while b <= hi:
+            e = min(hi, b + step - 1)
+            try:
+                for sgn_, tp in ((1, [TT, None, PT]), (-1, [TT, PT])):
+                    out += [(int(l['blockNumber'], 16), sgn_ * int(l['data'], 16) / dec) for l in rpc('eth_getLogs', [{'address': a, 'topics': tp, 'fromBlock': hex(b), 'toBlock': hex(e)}])]
+                b = e + 1
+            except Exception:
+                step //= 4
+                if step < 1000: raise
+        return out
+    for tok, (a, dec) in TOK.items():
+        balH = int(rpc('eth_call', [{'to': a, 'data': '0x70a08231' + PT[2:]}, hex(H)]), 16) / dec
+        fl = flows(tok, bS, H)
+        end_chain = balH - sum(v for b, v in fl if b > TR['end_block'])
+        sun_chain = balH - sum(v for b, v in fl if b >= bS)
+        sun_rebuilt = TR['bal_at_end'][tok] - sum(sgn(r) * r['amt'] for r in TR['rows'] if r['tok'] == tok and r['blk'] >= bS)
+        tol = 1e-6 if tok == 'NVDA' else 0.01
+        chk(f'{tok} balance at end block: balanceOf now, rolled back = anchor', end_chain - TR['bal_at_end'][tok], 0, tol)
+        chk(f'{tok} balance at Sun 8 pm ET: balanceOf now, rolled back = rebuilt', sun_chain - sun_rebuilt, 0, tol)
 
 print(f'\n{n_ok} checks passed, {len(fails)} failed' + ('' if not fails else ':\n  ' + '\n  '.join(fails)))
 sys.exit(1 if fails else 0)
