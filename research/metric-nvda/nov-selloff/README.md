@@ -36,10 +36,10 @@ python3 verify.py --chain    # also re-reads from the chain: swap counts (week a
 
 - **Pricing (at trade):** each swap's token change valued at the 24/7 price at that moment, `ΔNVDA·p + ΔUSDG`. Positive = LPs got a better price than the market. Fees are inside it.
 - **LP vs holding:** pool value change minus LP deposits and withdrawals, against holding the tokens the pool held at the period start. Difference = pricing + inventory + sweeps, where inventory = `Σ ΔNVDA·(p_end − p)` and sweeps are the swept tokens marked at `p_end`. Percentages are of pool value at the period start.
-- **Sweep:** event `0x0f4f965b…`, about once a day, sending NVDA and USDG to `0x5478de68…` (75%) and `0x53f0ace6…` (25%). Not the LP-withdraw event (`0xf53d04bd…`); those addresses receive nothing else from the pool. Counted as a cost to LPs when it happens ($2,053 in the week). Started Nov 3 with a $2,623 catch-up. Six-weekend figures are trading results before sweeps.
+- **Fee collection ("sweep"):** event `0x0f4f965b…`, emitted by Metric's factory `collectPoolFees(pool)` (selector `0x17de3c7e`), which a keeper calls about once a day for 32 pools. It pays the protocol's 15% and the curator's 5% share of the spread (api.metric.xyz pool metadata) to `0x5478de68…` (75%, a Safe; Metric by elimination) and `0x53f0ace6…` (25%, the curator's `adminFeeDestination` per the API). Counted as a cost to LPs when it happens ($2,053 in the week). Started Nov 3 with a $2,623 catch-up. Six-weekend figures are trading results before it.
 - **Sunday 8 pm ET mark:** close of the first 15-minute candle after it, in every period and weekend.
 - **Weekend LP result:** swap flows from Friday 4 pm ET to Sunday 8 pm ET, valued at the close of the first 15-minute candle after Sunday 8 pm ET.
-- **Swap event layout** (`0x97348197…`): `[uint256 unknown][int128 pool ΔNVDA, 1e18][int128 pool ΔUSDG, 1e6][int128 fee in USD, 1e18][int128 unused]`.
+- **Swap event layout** (`0x97348197…`): `[uint256 unknown][int128 pool ΔNVDA, 1e18][int128 pool ΔUSDG, 1e6][int128 a USD field, 1e18 — fee-like but undocumented; Metric charges no separate fee, so it is not used][int128 unused]`.
 
 ## Known limits
 

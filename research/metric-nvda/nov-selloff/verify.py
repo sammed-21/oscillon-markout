@@ -63,7 +63,7 @@ mark = lambda t: P_SUN if t == SUN else px(t)
 for x in SW: x['t'] = btime(x['blk']); x['ref'] = px(x['t']); x['fill'] = -x['dusdg'] / x['dnvda']
 sgn = lambda r: 1 if r['side'] == 'in' else -1
 swap_tx = {x['tx'] for x in SW}
-SWEEP = {x['tx'] for x in J(D, 'sweeps.json')}   # daily transfer to two outside addresses: a cost to LPs, not an LP withdrawal
+SWEEP = {x['tx'] for x in J(D, 'sweeps.json')}   # fee collection (factory.collectPoolFees): protocol + curator share, a cost to LPs
 
 # ---------- 2. swaps reconcile with token transfers ----------
 print('== swaps vs transfers')
@@ -86,11 +86,6 @@ chk('week pricing, $', at(SW), 5869, 0.5)
 chk('week pricing, bp of volume', at(SW) / VOL * 1e4, 6.3, 0.05)
 days = [at(win(utc(2026, 11, d), utc(2026, 11, d + 1))) for d in range(16, 24)]
 chk('days with positive pricing (of 8)', sum(v > 0 for v in days), 7, 0)
-fees = sum(x['x'] / 1e18 for x in SW)
-chk('fees, $', fees, 1215, 0.5)
-chk('fees, bp of volume', fees / VOL * 1e4, 1.3, 0.05)
-rates = [x['x'] / 1e18 / abs(x['dusdg']) * 1e4 for x in SW]
-chk('swaps paying < 0.1 bp fee (thousands)', sum(r < 0.1 for r in rates) / 1e3, 15.1, 0.05)
 chk('median gap trade vs 24/7 price, week, bp', gap(SW), 9.4, 0.05)
 chk('median gap, Fri Nov 20 14:30-21:00 UTC session, bp', gap(win(utc(2026, 11, 20, 14, 30), utc(2026, 11, 20, 21))), 13.2, 0.05)
 
@@ -155,7 +150,7 @@ chk('weekend avg 24/7 price of pool buys', sum(x['dnvda'] * x['ref'] for x in b_
 chk('weekend NVDA sold by pool', -sum(x['dnvda'] for x in s_), 7179, 0.5)
 chk('weekend avg 24/7 price of pool sells', sum(x['dnvda'] * x['ref'] for x in s_) / sum(x['dnvda'] for x in s_), 130.99, 0.005)
 chk('Nasdaq Fri Nov 20 close', YC['11-20'], 125.53, 0.005); chk('Sun 8 pm ET 24/7 mark', P_SUN, 133.17, 0.005)
-chk('Fri close -> Sun 8 pm, %', (P_SUN / YC['11-20'] - 1) * 100, 6.1, 0.05)
+chk('Fri close -> Sun 8 pm, %', (P_SUN / YC['11-20'] - 1) * 100, 6, 0.5)
 chk('Nasdaq Fri Nov 20 day, %', (YC['11-20'] / YC['11-19'] - 1) * 100, -14, 0.5)
 chk('Nasdaq Mon Nov 23 day, %', (YC['11-23'] / YC['11-20'] - 1) * 100, 31, 0.5)
 
@@ -244,17 +239,16 @@ txt('week gap without sweeps', f"the week's gap is {k1(dk('week') - R['week']['s
 txt('slide NVDA move', f"NVDA {pc((R['slide']['Pb'] / R['slide']['Pa'] - 1) * 100, 0)}"); txt('jump NVDA move', f"NVDA {pc((R['jump']['Pb'] / R['jump']['Pa'] - 1) * 100, 0)}")
 txt('weekend NVDA move', f"NVDA {pc((R['weekend']['Pb'] / R['weekend']['Pa'] - 1) * 100, 0)}")
 txt('LP deposits', f"(a net {k0(R['slide']['dep'])}) and over the weekend ({k0(R['weekend']['dep'])}), so the pool went into Monday worth {k0(R['jump']['Va'])}")
-txt('sweeps in the week', f"{d0(R['week']['sw_t'])} over the week"); txt('sweeps, rounded', f"{k1(R['week']['sw'])} the pool swept out")
+txt('fee collection in the week', f"{d0(R['week']['sw_t'])} over the week"); txt('fee collection, rounded', f"{k1(R['week']['sw'])} of fees collected for Metric")
 txt('swaps and volume', f"{len(SW):,} swaps and ${VOL / 1e6:.1f}M of volume"); txt('swap txs', f"All {len(ev_tx):,} swap transactions match")
 txt('pricing $', f"+{d0(at(SW))}"); txt('pricing bp', f"{bp(at(SW) / VOL * 1e4)} of volume"); txt('median gap', f"within {bp(gap(SW))} (median)")
-txt('Friday gap', bp(gap(win(utc(2026, 11, 20, 14, 30), utc(2026, 11, 20, 21))))); txt('fees', f"Fees were {d0(fees)} of that, {bp(fees / VOL * 1e4)}")
-txt('near-zero-fee swaps', f"about {round(sum(r < 0.1 for r in rates), -2):,} swaps paid almost no fee"); txt('positive days', f"{sum(v > 0 for v in days)} of 8 days")
+txt('Friday gap', bp(gap(win(utc(2026, 11, 20, 14, 30), utc(2026, 11, 20, 21))))); txt('positive days', f"{sum(v > 0 for v in days)} of 8 days")
 txt('weekend swaps/volume', f"{len(w):,} swaps and ${sum(abs(x['dusdg']) for x in w) / 1e6:.2f}M")
 txt('weekend trading result', f"+{d0(nN * P_SUN + sum(x['dusdg'] for x in w))}: +{d0(at(w))} from pricing and +{d0(sum(x['dnvda'] * (P_SUN - x['ref']) for x in w))} from inventory")
 txt('weekend buys', f"bought {n0(sum(x['dnvda'] for x in b_))} NVDA over the weekend at an average 24/7 price of {d2(sum(x['dnvda'] * x['ref'] for x in b_) / sum(x['dnvda'] for x in b_))}")
 txt('weekend sells', f"sold {n0(-sum(x['dnvda'] for x in s_))} at {d2(sum(x['dnvda'] * x['ref'] for x in s_) / sum(x['dnvda'] for x in s_))}")
-txt('weekend net NVDA', f"net {n0(nN)} NVDA"); txt('weekend sweep', f"After the {d0(-R['weekend']['sw'])} swept out that weekend, LPs finished {k1(dk('weekend'))} ahead")
-txt('Fri close -> Sun', f"{d2(YC['11-20'])} Friday close to {d2(P_SUN)} by Sunday 8 pm ET ({pc((P_SUN / YC['11-20'] - 1) * 100)})")
+txt('weekend net NVDA', f"net {n0(nN)} NVDA"); txt('weekend fee collection', f"After the {d0(-R['weekend']['sw'])} of fees collected that weekend, LPs finished {k1(dk('weekend'))} ahead")
+txt('Fri close -> Sun', f"{d2(YC['11-20'])} Friday close to {d2(P_SUN)} by Sunday 8 pm ET ({pc((P_SUN / YC['11-20'] - 1) * 100, 0)})")
 txt('overnight NVDA', f"traders bought {n0(-sum(x['dnvda'] for x in pre))} NVDA overnight at ${min(x['fill'] for x in pre):.0f} to ${max(x['fill'] for x in pre):.0f}")
 txt('jump fill', f"{-f1['dnvda']:.1f} more in one fill at {d2(f1['fill'])}"); txt('Tuesday mark', f"Tuesday morning's {d2(R['jump']['Pb'])}")
 txt('1,405 NVDA cost', f"those {n0(-sum(x['dnvda'] for x in pre) - f1['dnvda'])} NVDA cost LPs {k1(sum(x['dnvda'] * (R['jump']['Pb'] - x['ref']) for x in pre + [f1]))}")
@@ -288,8 +282,13 @@ if '--chain' in sys.argv:
         logs += rpc('eth_getLogs', [{'address': POOL, 'fromBlock': hex(s), 'toBlock': hex(min(f2['blk'] - 1, s + 9999))}])
     chk('on-chain swap events in the gap', sum(l['topics'][0] == SWAP for l in logs), 0, 0)
     chk('on-chain LP withdrawal events in the gap', sum(l['topics'][0] == WD for l in logs), 19, 0)
+    chk('on-chain LP deposit events in the gap', sum(l['topics'][0] == '0xa55772434bee2a347743b1e8086fa44bac69a060e124ec92ab6b9cc7fc5268af' for l in logs), 4, 0)
+    chk('on-chain: every other pool event in the gap is a fee collection', sum(l['topics'][0] not in (WD, SWAP, '0xa55772434bee2a347743b1e8086fa44bac69a060e124ec92ab6b9cc7fc5268af', '0x0f4f965b9381ad88a8ce70d51b86e6162cbebbdfa906901cb34fe0858b30b596') for l in logs), 0, 0)
     SWP = '0x0f4f965b9381ad88a8ce70d51b86e6162cbebbdfa906901cb34fe0858b30b596'
     sl = rpc('eth_getLogs', [{'address': POOL, 'topics': [SWP], 'fromBlock': hex(115340614), 'toBlock': hex(121989924)}])
+    for x in [y for y in J(D, 'sweeps.json') if 115340614 <= y['blk'] <= 121989924][:1]:
+        tx = rpc('eth_getTransactionByHash', [x['tx']])['input']
+        chk('fee collection calls collectPoolFees(pool) (selector 0x17de3c7e + pool address)', float('17de3c7e000000000000000000000000' + POOL[2:] in tx), 1, 0)
     chk('on-chain sweep events in the window = data/sweeps.json', float({l['transactionHash'] for l in sl} == {x['tx'] for x in J(D, 'sweeps.json') if 115340614 <= x['blk'] <= 121989924}), 1, 0)
     for f in (f1, f2):
         r = rpc('eth_getTransactionReceipt', [f['tx']])

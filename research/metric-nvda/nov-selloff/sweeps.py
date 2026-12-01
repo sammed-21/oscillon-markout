@@ -1,8 +1,10 @@
 import os as _os; _os.chdir(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),'data'))
-"""The pool's daily sweep: event 0x0f4f965b..., emitted roughly once a day, moving a small amount of NVDA and USDG
-out of the pool to two fixed addresses in a 75/25 split (0x5478de68... and 0x53f0ace6...). It is not the LP-withdraw
-event (0xf53d04bd...), and those addresses receive nothing else from the pool, so the analysis treats a sweep as value
-leaving LPs, not as an LP withdrawal. Event data: [NVDA to 75% addr, 1e18][USDG to 75% addr, 1e6][NVDA to 25%][USDG to 25%].
+"""Fee collection: event 0x0f4f965b..., emitted when anyone calls Metric's factory collectPoolFees(pool) (selector 0x17de3c7e;
+factory 0x2a53833c...). A keeper calls it about once a day for 32 pools in one Multicall3 transaction. It pays out the protocol's
+and the curator's share of the spread (15% and 5% on this pool, per api.metric.xyz metadata), hence the 75/25 split; the curator's
+fee address 0x53f0ace6... is confirmed by the API, 0x5478de68... (a Safe) is by elimination Metric's fee receiver.
+LPs never hold these fees, so the analysis counts a collection as a cost to LPs, not an LP withdrawal.
+Event data: [NVDA to 75% addr, 1e18][USDG to 75% addr, 1e6][NVDA to 25%][USDG to 25%].
 python3 sweeps.py <to_block>   -> sweeps.json (every sweep since deploy, valued at the Hyperliquid 15m close)"""
 import json, sys
 sys.path.insert(0, _os.path.dirname(_os.getcwd()))

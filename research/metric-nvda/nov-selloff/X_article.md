@@ -16,7 +16,7 @@ We rebuilt every swap from raw chain data: 25,430 swaps and $9.3M of volume, Mon
 
 TL;DR
 
-- Over the week, LPs trailed holding by $15.1k: pricing +$5.9k, inventory −$18.8k, and $2.1k the pool swept out to two outside addresses.
+- Over the week, LPs trailed holding by $15.1k: pricing +$5.9k, inventory −$18.8k, and $2.1k of fees collected for Metric and the pool's curator (components rounded).
 - The per-trade edge is the markout half, and it agrees with the propAMM case: positive on 7 of 8 days, 6.3 bp of volume.
 - The inventory half is where LPs lost. Between Sunday 8 pm ET and the jump, traders bought 696 NVDA from the pool overnight at $131 to $138, then 709.5 more in a single $99k fill at $139.53. Marked at Tuesday morning's $163.36, those trades cost LPs $36k against holding.
 - It isn't one-directional. During the slide, traders bought NVDA from the pool on the way down, and LPs beat holding by $40.8k.
@@ -39,7 +39,7 @@ Percentages are of the pool's value at the start of each period. LPs kept deposi
 
 What decided each period was which way the pool's inventory moved before the price did. In the slide, traders bought a net 1,245 NVDA from the pool on the way down, which cushioned LPs. On Monday it went the other way: traders bought 696 NVDA overnight at $131 to $138 and 709.5 more in one fill at $139.53. Marked at Tuesday morning's $163.36, those 1,405 NVDA cost LPs $36.0k against holding. Trades after the jump won back $4.6k.
 
-One more line counts against LPs. About once a day the pool sends a small amount of NVDA and USDG to two fixed addresses, split exactly 75/25: $2,053 over the week. It isn't the pool's LP-withdrawal event, and those addresses receive nothing else from the pool, so we count it as value leaving LPs. We'd like Metric to confirm what it is.
+One more line counts against LPs: fee collection. Per Metric's docs, the protocol and the pool's curator each take a share of the spread traders pay (15% and 5% on this pool); their shares build up in the pool until someone calls the factory's collectPoolFees, which happened about once a day. It came to $2,053 over the week, paid out 75/25, and LPs never held it, so it counts against them.
 
 
 2. WHY THAT'S SURPRISING: THE POOL TRACKED THE MARKET
@@ -52,7 +52,7 @@ The median gap between the pool's trade price and the 24/7 price was 9.4 bp for 
 
 [Image: 3_daily_pricing.png]
 
-We valued every swap at the 24/7 price at the moment it happened. LPs gained on 7 of 8 days, +$5,869 in total. Fees were $1,215 of that, 1.3 bp of volume: about 15,100 swaps paid almost no fee (under 0.1 bp) and most of the rest paid 1.5 to 2 bp. The remainder was pricing.
+We valued every swap at the 24/7 price at the moment it happened. LPs gained on 7 of 8 days, +$5,869 in total. Metric charges traders no separate fee; the spread is built into each quote, so that figure already includes it.
 
 So this is not a stale-price story. The pool didn't hand out bad prices. It ended up holding the wrong side of the move.
 
@@ -69,40 +69,40 @@ Then no swap executed for 94 minutes, through the steepest part of the move and 
 
 Trading resumed at 15:29:33 with the same order shape: 582 NVDA for $99,000 at $170.10, inside that minute's 24/7 range (tx 0x1706cb18…). Both fills went through the same contract and delivered NVDA to the same address, but were sent by different wallets.
 
-The pool emitted nothing that looks like a pause: apart from the withdrawals and four deposits, its only event in the gap was the daily sweep. We can't tell from the chain alone whether swaps were paused or simply not routed. That question is for the Metric team.
+The pool emitted nothing that looks like a pause: apart from the withdrawals and four deposits, its only event in the gap was a fee collection. Metric documents halting trades as a safe state, and this pool runs two guards that reject swaps: a Velocity Guard on fast reference-price moves, and a StopLoss on a 5% drop in a bin's value per LP share. A rejected swap leaves no event, so the chain can't show whether either fired or whether orders simply weren't routed. That question is for the Metric team.
 
 
 4. SIX WEEKENDS, SIX POSITIVE RESULTS
 
 [Image: 4_six_weekends.png]
 
-On the Nov 20 weekend, NVDA went from a $125.53 Friday close to $133.17 by Sunday 8 pm ET (+6.1%). The pool took in 6,473 swaps and $1.94M of volume, and its trades made LPs +$8,499: +$1,855 from pricing and +$6,644 from inventory.
+On the Nov 20 weekend, NVDA went from a $125.53 Friday close to $133.17 by Sunday 8 pm ET (+6%). The pool took in 6,473 swaps and $1.94M of volume, and its trades made LPs +$8,499: +$1,855 from pricing and +$6,644 from inventory.
 
-That inventory gain isn't the net 528 NVDA times the price move. The pool bought 7,708 NVDA over the weekend at an average 24/7 price of $130.27 and sold 7,179 at $130.99; marked at $133.17, the buys gained more than the sells gave up. After the $438 swept out that weekend, LPs finished $8.1k ahead of holding, the same figure as in section 1.
+That inventory gain isn't the net 528 NVDA times the price move. The pool bought 7,708 NVDA over the weekend at an average 24/7 price of $130.27 and sold 7,179 at $130.99; marked at $133.17, the buys gained more than the sells gave up. After the $438 of fees collected that weekend, LPs finished $8.1k ahead of holding, the same figure as in section 1.
 
-Across all six weekends since launch, the pool's trades made +$18,051 on $25.9M of weekend volume, about 7 bp. That's before the daily sweep, which started on Nov 3 with a $2,623 catch-up for earlier days, so it can't be split cleanly by weekend. Inside the last three weekend windows it came to about $1,000.
+Across all six weekends since launch, the pool's trades made +$18,051 on $25.9M of weekend volume, about 7 bp. That's before fee collection, which started on Nov 3 with a $2,623 catch-up for earlier days, so it can't be split cleanly by weekend. Inside the last three weekend windows it came to about $1,000.
 
 
 WHAT THIS DOES AND DOESN'T SHOW
 
-- Over the week, LPs trailed holding by $15.1k: pricing +$5.9k, inventory −$18.8k, sweeps −$2.1k. Good per-trade pricing did not offset the inventory.
+- Over the week, LPs trailed holding by $15.1k: pricing +$5.9k, inventory −$18.8k, fee collection −$2.1k (components rounded). Good per-trade pricing did not offset the inventory.
 - One week can't tell you whether that's structural. The same mechanics helped LPs by $40.8k during the slide.
-- We count the daily sweep as a cost to LPs when it happens. If it turns out to be paid back to LPs, the week's gap is $12.9k instead of $15.1k.
+- Fee collection is counted against LPs when it happens. Before it, the week's gap is $12.9k instead of $15.1k.
 - The 24/7 reference is Hyperliquid's traded perp price, which ran a median 5 bp above its oracle price that week. Measured against the oracle instead, pricing is +$6.5k and inventory −$19.5k; LPs vs holding stays at $15.1k, because it depends only on the start and end prices.
 - Our per-trade edge is measured at the instant of each trade against Hyperliquid's perp. [ZEA NAME]'s markouts use [HIS REFERENCE AND HORIZONS], so the bp figures aren't directly comparable.
 - It covers one pool: NVDA/USDG on Robinhood Chain. [IF ZEA'S STOCK POOL IS NVDAB ON BNB CHAIN: His NVDAB figures are a different token on a different chain.]
 - It does not compare this pool with a passive AMM over the same days. That needs the same measurement on a passive NVDA pool, which is our next study.
-- LP results are marked to market at the 24/7 price, not realized profit. They include fees, exclude LP deposits and withdrawals, and subtract the daily sweep.
+- LP results are marked to market at the 24/7 price, not realized profit. They include the spread, exclude LP deposits and withdrawals, and subtract the protocol's and curator's fee share.
 - The 24/7 reference is Hyperliquid's xyz:NVDA perp: 1-minute candles from Nov 20 18:06 UTC, 5-minute before that. Per-trade numbers before Friday afternoon are approximate.
 
 
 METHOD
 
 - Swaps: every Swap event from Metric's NVDA/USDG pool (0xbc6426cdbce142dfbff33303dc0923509f61eedc), read from Robinhood Chain's public RPC. All 25,419 swap transactions match their token transfers exactly.
-- Pool balance: rebuilt from every NVDA and USDG transfer in and out of the pool, anchored to its on-chain balance at the end of the window. Swap transfers are separated from LP deposits, withdrawals and the daily sweep by transaction.
+- Pool balance: rebuilt from every NVDA and USDG transfer in and out of the pool, anchored to its on-chain balance at the end of the window. Swap transfers are separated from LP deposits, withdrawals and fee collections by transaction.
 - LP vs holding: pool value change minus LP deposits and withdrawals, against holding the tokens the pool held at the start of each period. The difference splits exactly into pricing (each swap against the 24/7 price at that moment), inventory (swap flows marked to the period's end price) and the sweep.
 - Times are UTC; the week starts Mon Nov 16 00:00. Weekend: Friday 4 pm ET to Sunday 8 pm ET. Sunday 8 pm ET is marked at the close of the first 15-minute candle after it ($133.17) everywhere in this piece.
 - The two $99k fills: 0x2375a692ed546b00b1838a7d4060b668eb4d58f322a6051c13381d697f70ad8b (13:55:46) and 0x1706cb1826c57f83c2823842e9c0a23580091b00789a5967480f06b3be14d696 (15:29:33).
-- verify.py recomputes every number in this piece from the raw files, without the analysis code, checks each one against the text of this article, and fails if any differ. With --chain it also re-reads from the chain the swap counts, the gap, both fills, the sweeps and the pool's balances. The raw data is committed with SHA-256 hashes, because Hyperliquid only serves recent candles.
+- verify.py recomputes every number in this piece from the raw files, without the analysis code, checks each one against the text of this article, and fails if any differ. With --chain it also re-reads from the chain the swap counts, the gap, both fills, the fee collections and the pool's balances. The raw data is committed with SHA-256 hashes, because Hyperliquid only serves recent candles.
 
 Everything here re-runs from the repo: [REPO LINK]. If you find a mistake, tell us.

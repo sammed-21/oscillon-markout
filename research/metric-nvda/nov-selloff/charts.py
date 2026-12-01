@@ -68,7 +68,7 @@ for x,w in zip(xs,W):
 a.axhline(0,color=AXIS,lw=1.2); a.set_xticks(list(xs)); a.set_xticklabels([w[0] for w in W]); a.set_ylabel('LP trading result, \\$'); a.grid(axis='x',visible=False); a.set_ylim(-1300,9800)
 a.set_yticks([0,2000,4000,6000,8000])
 head(fig,'Six weekends, six positive trading results: +\\$18,051 on \\$25.9M','Metric NVDA/USDG swaps, Fri 4 pm to Sun 8 pm ET, marked at the Sunday 8 pm 24/7 price. Under each bar: NVDA, Fri close to Sun 8 pm.')
-foot(fig,'Data: Robinhood Chain swap events; Hyperliquid xyz:NVDA 15-minute close at Sun 8 pm ET; Nasdaq Friday close. Before the pool\'s daily sweeps.'); fig.savefig(f'{OUT}/4_six_weekends.png',dpi=110); plt.close(fig)
+foot(fig,'Data: Robinhood Chain swap events; Hyperliquid xyz:NVDA 15-minute close at Sun 8 pm ET; Nasdaq Friday close. Before Metric\'s and the curator\'s fee share.'); fig.savefig(f'{OUT}/4_six_weekends.png',dpi=110); plt.close(fig)
 PR=json.load(open('periods.json'))
 mv=lambda k:f"NVDA {(PR[k]['Pb']/PR[k]['Pa']-1)*100:+.0f}%".replace('-','−')
 dd=lambda k:f"LPs vs hold: {'+' if PR[k]['diff']>=0 else '−'}\\${abs(PR[k]['diff'])/1e3:.1f}k"
@@ -86,5 +86,5 @@ a.axhline(0,color=AXIS,lw=1.2); a.set_xticks(xs); a.set_xticklabels([p[0] for p 
 a.set_ylabel('Return over the period'); a.set_ylim(-32,17); a.legend(loc='lower right',frameon=False)
 a.axvspan(2.5,3.5,color='#efeee9',zorder=0)
 head(fig,'LPs beat holding in the slide, then gave it back on the jump','Metric NVDA/USDG LPs vs holding the tokens the pool held at the start of each period. Marked to the 24/7 price; deposits and withdrawals excluded.')
-foot(fig,'Data: Robinhood Chain, Metric pool 0xbc64…eedc; Hyperliquid xyz:NVDA. Times UTC. % of pool value at period start; the pool\'s daily sweeps count against LPs.'); fig.savefig(f'{OUT}/0_lp_vs_hold.png',dpi=110); plt.close(fig)
+foot(fig,'Data: Robinhood Chain, Metric pool 0xbc64…eedc; Hyperliquid xyz:NVDA. Times UTC. % of pool value at period start; fees collected for Metric and the curator count against LPs.'); fig.savefig(f'{OUT}/0_lp_vs_hold.png',dpi=110); plt.close(fig)
 print('ok')
