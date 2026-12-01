@@ -29,7 +29,7 @@ plt.setp(a1.get_xticklabels(),visible=False)
 a2.plot([toD(s['t']) for s in ser],[s['N'] for s in ser],color=BLUE,lw=2)
 a2.set_ylabel('NVDA the pool holds'); a2.set_ylim(0,None)
 a2.xaxis.set_major_formatter(md.DateFormatter('%a %d'))
-head(fig,"Metric's NVDA pool through NVDA's worst week",'Pool trades (blue dots) stayed on the 24/7 price as NVDA fell 24% and then jumped 31%. Bottom: the NVDA the pool held.')
+head(fig,"Metric's NVDA pool through NVDA's worst week",'Pool trades (blue dots) stayed on the 24/7 price as NVDA fell 24%, then gained 31% on Monday. Bottom: the NVDA the pool held.')
 foot(fig,SRC+' Grey band: Fri 4 pm to Sun 8 pm ET.'); fig.savefig(f'{OUT}/1_week.png',dpi=110); plt.close(fig)
 # ---- Chart 2: the news minute
 fig,a=plt.subplots(figsize=(16,9)); fig.subplots_adjust(left=0.07,right=0.97,top=0.83,bottom=0.09)
@@ -65,12 +65,16 @@ xs=range(len(W)); a.bar(xs,[w[1] for w in W],width=0.6,color=[BLUE if w[0]=='Nov
 for x,w in zip(xs,W):
     a.text(x,w[1]+120,f'+\\${w[1]:,.0f}',ha='center',fontsize=14,fontweight='bold',color=INK)
     g_=(w[3]/w[2]-1)*100; a.text(x,-900,f'NVDA {g_:+.1f}%'.replace('-','−'),ha='center',fontsize=12,color=INK2)
-a.axhline(0,color=AXIS,lw=1.2); a.set_xticks(list(xs)); a.set_xticklabels([w[0] for w in W]); a.set_ylabel('LP result, \\$'); a.grid(axis='x',visible=False); a.set_ylim(-1300,9800)
+a.axhline(0,color=AXIS,lw=1.2); a.set_xticks(list(xs)); a.set_xticklabels([w[0] for w in W]); a.set_ylabel('LP trading result, \\$'); a.grid(axis='x',visible=False); a.set_ylim(-1300,9800)
 a.set_yticks([0,2000,4000,6000,8000])
-head(fig,'Six weekends, six positive LP results: +\\$18,051 on \\$25.9M','Metric NVDA/USDG, Fri 4 pm to Sun 8 pm ET, marked to market at the Sunday 8 pm 24/7 price. Under each bar: NVDA from Friday close to Sunday 8 pm.')
-foot(fig,'Data: Robinhood Chain swap events; Hyperliquid xyz:NVDA 15-minute close at Sun 8 pm ET; Nasdaq Friday close.'); fig.savefig(f'{OUT}/4_six_weekends.png',dpi=110); plt.close(fig)
-P=[('Slide\nMon 16 to Fri close\n(NVDA −24%)',-18.91,-27.28),('Weekend\nFri close to Sun 8 pm',4.46,2.89),('Jump\nSun 8 pm to Tue\n(NVDA +22%)',7.59,12.48),('Whole week\nMon 16 to Tue 24',-3.65,-1.08)]
-fig,a=plt.subplots(figsize=(16,9)); fig.subplots_adjust(left=0.07,right=0.97,top=0.80,bottom=0.17)
+head(fig,'Six weekends, six positive trading results: +\\$18,051 on \\$25.9M','Metric NVDA/USDG swaps, Fri 4 pm to Sun 8 pm ET, marked at the Sunday 8 pm 24/7 price. Under each bar: NVDA, Fri close to Sun 8 pm.')
+foot(fig,'Data: Robinhood Chain swap events; Hyperliquid xyz:NVDA 15-minute close at Sun 8 pm ET; Nasdaq Friday close. Before the pool\'s daily sweeps.'); fig.savefig(f'{OUT}/4_six_weekends.png',dpi=110); plt.close(fig)
+PR=json.load(open('periods.json'))
+mv=lambda k:f"NVDA {(PR[k]['Pb']/PR[k]['Pa']-1)*100:+.0f}%".replace('-','−')
+dd=lambda k:f"LPs vs hold: {'+' if PR[k]['diff']>=0 else '−'}\\${abs(PR[k]['diff'])/1e3:.1f}k"
+LB={'slide':'Slide\nMon 16 to Fri close','weekend':'Weekend\nFri close to Sun 8 pm','jump':'Jump\nSun 8 pm to Tue','week':'Whole week\nMon 16 to Tue 24'}
+P=[(f"{LB[k]}\n({mv(k)})\n{dd(k)}",PR[k]['lp_pct'],PR[k]['hodl_pct']) for k in ('slide','weekend','jump','week')]
+fig,a=plt.subplots(figsize=(16,9)); fig.subplots_adjust(left=0.07,right=0.97,top=0.80,bottom=0.21)
 import numpy as np
 xs=np.arange(len(P)); bw=0.34
 a.bar(xs-bw/2,[p[1] for p in P],bw,color=BLUE,label='LPs in the pool')
@@ -82,5 +86,5 @@ a.axhline(0,color=AXIS,lw=1.2); a.set_xticks(xs); a.set_xticklabels([p[0] for p 
 a.set_ylabel('Return over the period'); a.set_ylim(-32,17); a.legend(loc='lower right',frameon=False)
 a.axvspan(2.5,3.5,color='#efeee9',zorder=0)
 head(fig,'LPs beat holding in the slide, then gave it back on the jump','Metric NVDA/USDG LPs vs holding the tokens the pool held at the start of each period. Marked to the 24/7 price; deposits and withdrawals excluded.')
-foot(fig,SRC+' Periods are measured separately and do not add up to the week.'); fig.savefig(f'{OUT}/0_lp_vs_hold.png',dpi=110); plt.close(fig)
+foot(fig,'Data: Robinhood Chain, Metric pool 0xbc64…eedc; Hyperliquid xyz:NVDA. Times UTC. % of pool value at period start; the pool\'s daily sweeps count against LPs.'); fig.savefig(f'{OUT}/0_lp_vs_hold.png',dpi=110); plt.close(fig)
 print('ok')

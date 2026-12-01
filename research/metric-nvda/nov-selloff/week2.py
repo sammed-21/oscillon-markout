@@ -12,7 +12,7 @@ for t in list(range(T0,TEND,step))+[TEND]:
         te,kind,dn,du,x=ev[i]; p=ref(te)
         hold+=N*(p-P); P=p
         if kind=='swap': at+=dn*p+du
-        else: dep+=dn*p+du
+        elif kind=='lp': dep+=dn*p+du
         N+=dn; U+=du; i+=1
     p=ref(t); hold+=N*(p-P); P=p
     series.append(dict(t=t,P=p,N=N,U=U,V=N*p+U,hold=hold,at=at,dep=dep))
