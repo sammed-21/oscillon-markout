@@ -11,7 +11,7 @@ The pool is Metric's NVDA/USDG on Robinhood Chain. In the week of Nov 16, NVDA's
 
 The edge held up: the pool tracked the 24/7 price within 9.4 bp (median), and its trades earned +$5,869 at the trade, before Metric's and the curator's share. The inventory didn't. Over the week, LPs ended behind simply holding the same tokens: −4.1% against −1.1%.
 
-We rebuilt every swap from raw chain data: 25,430 swaps and $9.3M of volume, Monday Nov 16 to Tuesday morning Nov 24. [Code and data on GitHub](https://github.com/sammed-21/oscillon-markout/tree/76fb329c8a60cacc20f11be2b0d822fc6e6a1359/research/metric-nvda/nov-selloff). Every number below is re-checked by one script: run python3 verify.py --chain and it re-reads the chain itself.
+We rebuilt every swap from raw chain data: 25,430 swaps and $9.3M of volume, Monday Nov 16 to Tuesday morning Nov 24. [Code and data on GitHub](https://github.com/sammed-21/oscillon-markout/tree/dbeabe3978c5c31d4eb6b25cd924b429d54c2f0e/research/metric-nvda/nov-selloff). Every number below is re-checked by one script: run python3 verify.py --chain and it re-reads the chain itself.
 
 ## TL;DR
 
@@ -111,4 +111,4 @@ Across all six weekends since launch, the pool's trades made +$18,051 on $25.9M 
 - The two $99k fills: 0x2375a692ed546b00b1838a7d4060b668eb4d58f322a6051c13381d697f70ad8b (13:55:46) and 0x1706cb1826c57f83c2823842e9c0a23580091b00789a5967480f06b3be14d696 (15:29:33).
 - verify.py recomputes every number in this piece from the raw files, without the analysis code, checks each one against the text of this article, and fails if any differ. With --chain it also re-reads from the chain the swap counts, the gap, both fills, the fee collections and the pool's balances. The raw data is committed with SHA-256 hashes, because Hyperliquid only serves recent candles.
 
-Everything here re-runs from the [repo](https://github.com/sammed-21/oscillon-markout/tree/76fb329c8a60cacc20f11be2b0d822fc6e6a1359/research/metric-nvda/nov-selloff). If you find a mistake, tell us.
+Everything here re-runs from the [repo](https://github.com/sammed-21/oscillon-markout/tree/dbeabe3978c5c31d4eb6b25cd924b429d54c2f0e/research/metric-nvda/nov-selloff). If you find a mistake, tell us.
