@@ -260,6 +260,17 @@ txt('resume fill', f"{-f2['dnvda']:.0f} NVDA for $99,000 at {d2(f2['fill'])}")
 txt('six weekends', f"+{d0(tot)} on ${vol / 1e6:.1f}M of weekend volume, about {tot / vol * 1e4:.0f} bp")
 txt('catch-up sweep', f"{d0(SWL[0]['usd'])} catch-up"); txt('oracle line', f"pricing is +{k1(OPR)} and inventory −{k1(OINV)}")
 for f in (f1, f2): txt(f"tx hash {f['tx'][:10]}", f['tx'])
+# window-boundary sensitivity (stated in the article)
+def lvh(a, b, Pb):                 # LP minus holding over [a, b) = swaps + fee collections marked at Pb
+    return sum(dn * Pb + du for t, k, dn, du in EV if a <= t < b and k != 'lp')
+f15 = [x for x in SW if SUN <= x['t'] < SUN + 900]
+txt('first 15 min after Sun 8 pm: NVDA bought', f"{n0(-sum(x['dnvda'] for x in f15))} of them in the first 15 minutes after Sunday 8 pm ET")
+txt('first 15 min: their share of the jump loss', f"which alone accounts for {k1(sum(x['dnvda'] * (R['jump']['Pb'] - x['ref']) for x in f15))} of the jump's loss")
+txt('line at 8:15 pm', f"the jump shows −{k1(lvh(SUN + 900, END, R['jump']['Pb']))} and the weekend +{k1(lvh(utc(2026, 11, 20, 21), SUN + 900, P_SUN))}")
+chk('jump LP vs hold from the identity = period result, $', lvh(SUN, END, R['jump']['Pb']) - dk('jump'), 0, 0.01)
+last_swap = SW[-1]['t']
+txt('end at last swap', f"Ending at the last swap instead ({dt.datetime.utcfromtimestamp(last_swap):%H:%M}, {d2(px(last_swap))}) makes the week −{k1(lvh(utc(2026, 11, 16), last_swap, px(last_swap)))}")
+txt('window end', f"{dt.datetime.utcfromtimestamp(EV[-1][0]):%H:%M:%S} UTC, marked at {d2(R['week']['Pb'])}")
 
 # ---------- 10. on-chain spot checks (optional, needs network) ----------
 if '--chain' in sys.argv:
