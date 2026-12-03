@@ -9,7 +9,7 @@ propAMMs like Metric are pitched on one idea: LPs do better because the pool pri
 
 The pool is Metric's NVDA/USDG on Robinhood Chain. In the week of Nov 16, NVDA's 24/7 price fell 24% from Monday to Friday's close, then jumped 17% in five minutes on Monday morning, Nov 23.
 
-The edge held up: the pool tracked the 24/7 price within 9.4 bp (median) and earned the pool +$5,869 at the trade, before Metric's and the curator's share. The inventory didn't. Over the week, LPs ended behind simply holding the same tokens: −4.1% against −1.1%.
+The edge held up: the pool tracked the 24/7 price within 9.4 bp (median), and its trades earned +$5,869 at the trade, before Metric's and the curator's share. The inventory didn't. Over the week, LPs ended behind simply holding the same tokens: −4.1% against −1.1%.
 
 We rebuilt every swap from raw chain data: 25,430 swaps and $9.3M of volume, Monday Nov 16 to Tuesday morning Nov 24. [Code and data on GitHub](https://github.com/sammed-21/oscillon-markout/tree/76fb329c8a60cacc20f11be2b0d822fc6e6a1359/research/metric-nvda/nov-selloff). Every number below is re-checked by one script: run python3 verify.py --chain and it re-reads the chain itself.
 
@@ -38,7 +38,7 @@ Percentages are of the pool's value at the start of each period. LPs kept deposi
 
 The weekend and jump figures depend on where the line between them is drawn. We draw it at exactly Sunday 8 pm ET. In the next 15 minutes traders bought 418 NVDA from the pool at about $133, which alone accounts for $12.8k of the jump's loss. Draw the line at 8:15 pm instead and the jump shows −$20.5k and the weekend +$7.9k. The whole-week figure doesn't depend on that line.
 
-That $12.8k doesn't move into the weekend (which changes by only $0.1k); it drops out of both periods, because each period's holding benchmark starts from what the pool held at that moment. Only the whole-week figure captures it.
+That $12.8k doesn't move into the weekend (which barely changes); it drops out of both periods, because each period's holding benchmark starts from what the pool held at that moment. Only the whole-week figure captures it.
 
 What decided each period was which way the pool's inventory moved before the price did. In the slide, traders bought a net 1,245 NVDA from the pool on the way down, which cushioned LPs. On Monday it went the other way: traders bought 696 NVDA overnight at $131 to $138, 418 of them in the first 15 minutes after Sunday 8 pm ET, and 709.5 more in one fill at $139.53. Marked at Tuesday morning's $163.36, those 1,405 NVDA cost LPs $36.0k against holding. Trades after the jump won back $4.6k.
 
