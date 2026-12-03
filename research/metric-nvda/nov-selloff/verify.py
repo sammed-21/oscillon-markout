@@ -266,6 +266,7 @@ def lvh(a, b, Pb):                 # LP minus holding over [a, b) = swaps + fee 
 f15 = [x for x in SW if SUN <= x['t'] < SUN + 900]
 txt('first 15 min after Sun 8 pm: NVDA bought', f"{n0(-sum(x['dnvda'] for x in f15))} of them in the first 15 minutes after Sunday 8 pm ET")
 txt('first 15 min: their share of the jump loss', f"which alone accounts for {k1(sum(x['dnvda'] * (R['jump']['Pb'] - x['ref']) for x in f15))} of the jump's loss")
+txt('weekend change at 8:15 pm', f"which changes by only {k1(dk('weekend') - lvh(utc(2026, 11, 20, 21), SUN + 900, P_SUN))}")
 txt('line at 8:15 pm', f"the jump shows −{k1(lvh(SUN + 900, END, R['jump']['Pb']))} and the weekend +{k1(lvh(utc(2026, 11, 20, 21), SUN + 900, P_SUN))}")
 chk('jump LP vs hold from the identity = period result, $', lvh(SUN, END, R['jump']['Pb']) - dk('jump'), 0, 0.01)
 last_swap = SW[-1]['t']

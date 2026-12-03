@@ -1,6 +1,6 @@
 <!--
 X ARTICLE. Title field: What a propAMM LP actually held through NVDA's gap
-Header image: 0_lp_vs_hold.png
+Header image: cover.png (5:2, crop-safe)
 To paste: open this file's Markdown preview (Cmd+Shift+V), select all, copy, paste into the X article body.
 Then upload each PNG where a line says INSERT IMAGE, and delete that line.
 Before posting: fill the [ZEA ...] placeholders.
@@ -10,9 +10,9 @@ Before posting: fill the [ZEA ...] placeholders.
 
 The pool is Metric's NVDA/USDG on Robinhood Chain. In the week of Nov 16, NVDA's 24/7 price fell 24% from Monday to Friday's close, then jumped 17% in five minutes on Monday morning, Nov 23.
 
-The edge held up: the pool tracked the 24/7 price within 9.4 bp (median) and earned LPs +$5,869 at the trade. The inventory didn't. Over the week, LPs ended behind simply holding the same tokens: −4.1% against −1.1%.
+The edge held up: the pool tracked the 24/7 price within 9.4 bp (median) and earned the pool +$5,869 at the trade, before Metric's and the curator's share. The inventory didn't. Over the week, LPs ended behind simply holding the same tokens: −4.1% against −1.1%.
 
-We rebuilt every swap from raw chain data: 25,430 swaps and $9.3M of volume, Monday Nov 16 to Tuesday morning Nov 24. Code and data: https://github.com/sammed-21/oscillon-markout/tree/research/metric-nvda-selloff/research/metric-nvda/nov-selloff. Every number below is re-checked by one script: run python3 verify.py --chain and it re-reads the chain itself.
+We rebuilt every swap from raw chain data: 25,430 swaps and $9.3M of volume, Monday Nov 16 to Tuesday morning Nov 24. [Code and data on GitHub](https://github.com/sammed-21/oscillon-markout/tree/research/metric-nvda-selloff/research/metric-nvda/nov-selloff). Every number below is re-checked by one script: run python3 verify.py --chain and it re-reads the chain itself.
 
 ## TL;DR
 
@@ -39,6 +39,8 @@ Percentages are of the pool's value at the start of each period. LPs kept deposi
 
 The weekend and jump figures depend on where the line between them is drawn. We draw it at exactly Sunday 8 pm ET. In the next 15 minutes traders bought 418 NVDA from the pool at about $133, which alone accounts for $12.8k of the jump's loss. Draw the line at 8:15 pm instead and the jump shows −$20.5k and the weekend +$7.9k. The whole-week figure doesn't depend on that line.
 
+That $12.8k doesn't move into the weekend (which changes by only $0.1k); it drops out of both periods, because each period's holding benchmark starts from what the pool held at that moment. Only the whole-week figure captures it.
+
 What decided each period was which way the pool's inventory moved before the price did. In the slide, traders bought a net 1,245 NVDA from the pool on the way down, which cushioned LPs. On Monday it went the other way: traders bought 696 NVDA overnight at $131 to $138, 418 of them in the first 15 minutes after Sunday 8 pm ET, and 709.5 more in one fill at $139.53. Marked at Tuesday morning's $163.36, those 1,405 NVDA cost LPs $36.0k against holding. Trades after the jump won back $4.6k.
 
 One more line counts against LPs: fee collection. Per Metric's docs, the protocol and the pool's curator each take a share of the spread traders pay (15% and 5% on this pool); their shares build up in the pool until someone calls the factory's collectPoolFees, which happened about once a day. It came to $2,053 over the week, paid out 75/25, and LPs never held it, so it counts against them.
@@ -54,7 +56,7 @@ The median gap between the pool's trade price and the 24/7 price was 9.4 bp for 
 
 **INSERT IMAGE: 3_daily_pricing.png**
 
-We valued every swap at the 24/7 price at the moment it happened. LPs gained on 7 of 8 days, +$5,869 in total. Metric charges traders no separate fee; the spread is built into each quote, so that figure already includes it.
+We valued every swap at the 24/7 price at the moment it happened. The pool gained on 7 of 8 days, +$5,869 in total, before Metric's and the curator's share. Metric charges traders no separate fee; the spread is built into each quote, so that figure already includes it.
 
 So this is not a stale-price story. The pool didn't hand out bad prices. It ended up holding the wrong side of the move.
 
@@ -102,12 +104,12 @@ Across all six weekends since launch, the pool's trades made +$18,051 on $25.9M 
 
 - Swaps: every Swap event from Metric's NVDA/USDG pool (0xbc6426cdbce142dfbff33303dc0923509f61eedc), read from Robinhood Chain's public RPC. All 25,419 swap transactions match their token transfers exactly.
 - Pool balance: rebuilt from every NVDA and USDG transfer in and out of the pool, anchored to its on-chain balance at the end of the window. Swap transfers are separated from LP deposits, withdrawals and fee collections by transaction.
-- LP vs holding: pool value change minus LP deposits and withdrawals, against holding the tokens the pool held at the start of each period. The difference splits exactly into pricing (each swap against the 24/7 price at that moment), inventory (swap flows marked to the period's end price) and the sweep.
+- LP vs holding: pool value change minus LP deposits and withdrawals, against holding the tokens the pool held at the start of each period. The difference splits exactly into pricing (each swap against the 24/7 price at that moment), inventory (swap flows marked to the period's end price) and fee collection.
 - Times are UTC; the week starts Mon Nov 16 00:00. Weekend: Friday 4 pm ET to Sunday 8 pm ET. Sunday 8 pm ET is marked at the close of the first 15-minute candle after it ($133.17) everywhere in this piece, but trades after 8 pm count in the jump.
 - The week ends at the last pool event we read, Tue Nov 24 05:25:48 UTC, marked at $163.36. Ending at the last swap instead (05:03, $163.79) makes the week −$16.5k.
 - LP deposits and withdrawals are valued at the 24/7 price when they happen. That choice moves the LP and holding percentages, not the dollar gap between them.
-- Two separate rebuilds, written without seeing our code or numbers, reproduced the week's pricing (+$5,869), the slide ($40.8k) and the six-weekend result. Their differences from ours came from the window choices above.
+- Two separate rebuilds by AI agents given only the raw data and the method, written without seeing our code or numbers, reproduced the week's pricing (+$5,869), the slide ($40.8k) and the six-weekend result. Their differences from ours came from the window choices above.
 - The two $99k fills: 0x2375a692ed546b00b1838a7d4060b668eb4d58f322a6051c13381d697f70ad8b (13:55:46) and 0x1706cb1826c57f83c2823842e9c0a23580091b00789a5967480f06b3be14d696 (15:29:33).
 - verify.py recomputes every number in this piece from the raw files, without the analysis code, checks each one against the text of this article, and fails if any differ. With --chain it also re-reads from the chain the swap counts, the gap, both fills, the fee collections and the pool's balances. The raw data is committed with SHA-256 hashes, because Hyperliquid only serves recent candles.
 
-Everything here re-runs from the repo: https://github.com/sammed-21/oscillon-markout/tree/research/metric-nvda-selloff/research/metric-nvda/nov-selloff. If you find a mistake, tell us.
+Everything here re-runs from the [repo](https://github.com/sammed-21/oscillon-markout/tree/research/metric-nvda-selloff/research/metric-nvda/nov-selloff). If you find a mistake, tell us.
