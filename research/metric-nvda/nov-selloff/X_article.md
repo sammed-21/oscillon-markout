@@ -20,7 +20,7 @@ We rebuilt every swap from raw chain data: 25,430 swaps and $9.3M of volume, Mon
 - The inventory half is where LPs lost. Between Sunday 8 pm ET and the jump, traders bought 696 NVDA from the pool overnight at $131 to $138, then 709.5 more in a single $99k fill at $139.53. Marked at Tuesday morning's $163.36, those trades cost LPs $36k against holding.
 - It isn't one-directional. During the slide, traders bought NVDA from the pool on the way down, and LPs beat holding by $40.8k.
 - At the jump minute the pool filled that one $99k order, then executed no swaps for 94 minutes.
-- Weekends stay positive on trading: six in a row, +$18,051 on $25.9M.
+- Weekends were positive on trading: six in a row (Oct 16 to Nov 22), +$18,051 on $25.9M.
 
 
 ## 1. LPs vs just holding
@@ -57,7 +57,7 @@ The median gap between the pool's trade price and the 24/7 price was 9.4 bp for 
 
 We valued every swap at the 24/7 price at the moment it happened. The pool gained on 7 of 8 days, +$5,869 in total, before Metric's and the curator's share. Metric charges traders no separate fee; the spread is built into each quote, so that figure already includes it.
 
-So this is not a stale-price story. The pool didn't hand out bad prices. It ended up holding the wrong side of the move.
+So this is not a stale-price story. Outside the jump minute, the pool didn't hand out bad prices. It ended up holding the wrong side of the move.
 
 
 ## 3. The jump minute
@@ -83,7 +83,7 @@ On the Nov 20 weekend, NVDA went from a $125.53 Friday close to $133.17 by Sunda
 
 That inventory gain isn't the net 528 NVDA times the price move. The pool bought 7,708 NVDA over the weekend at an average 24/7 price of $130.27 and sold 7,179 at $130.99; marked at $133.17, the buys gained more than the sells gave up. After the $438 of fees collected that weekend, LPs finished $8.1k ahead of holding, the same figure as in section 1.
 
-Across all six weekends since launch, the pool's trades made +$18,051 on $25.9M of weekend volume, about 7 bp. That's before fee collection, which started on Nov 3 with a $2,623 catch-up for earlier days, so it can't be split cleanly by weekend. Inside the last three weekend windows it came to about $1,000.
+Across the six weekends from Oct 16 to Nov 22, the pool's trades made +$18,051 on $25.9M of weekend volume, about 7 bp. That's before fee collection, which started on Nov 3 with a $2,623 catch-up for earlier days, so it can't be split cleanly by weekend. Inside the last three weekend windows it came to about $1,000.
 
 
 ## What this does and doesn't show
@@ -91,7 +91,7 @@ Across all six weekends since launch, the pool's trades made +$18,051 on $25.9M 
 - Over the week, LPs trailed holding by $15.1k: pricing +$5.9k, inventory −$18.8k, fee collection −$2.1k (components rounded). Good per-trade pricing did not offset the inventory.
 - One week can't tell you whether that's structural. The same mechanics helped LPs by $40.8k during the slide.
 - Fee collection is counted against LPs when it happens. Before it, the week's gap is $12.9k instead of $15.1k.
-- The 24/7 reference is Hyperliquid's traded perp price, which ran a median 5 bp above its oracle price that week. Measured against the oracle instead, pricing is +$6.5k and inventory −$19.5k; LPs vs holding stays at $15.1k, because it depends only on the start and end prices.
+- The 24/7 reference is Hyperliquid's traded perp price, which ran a median 5 bp above its oracle price that week. Measured against the oracle instead, pricing is +$6.5k and inventory −$19.5k; LPs vs holding stays at $15.1k for the same end price, because the price at each trade cancels out.
 - Our per-trade edge is measured at the instant of each trade against Hyperliquid's perp. Markouts taken over longer horizons, or against another reference price, will give different bp figures.
 - It covers one pool: NVDA/USDG on Robinhood Chain. Other NVDA tokens, such as NVDAB on BNB Chain, are different pools.
 - It does not compare this pool with a passive AMM over the same days. That needs the same measurement on a passive NVDA pool, which is our next study.
