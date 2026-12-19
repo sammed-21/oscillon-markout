@@ -7,6 +7,7 @@ python3 fetch.py             # v3 events from the public RPC (already done, abou
 python3 analyze.py           # replay both pools -> data/results.json
 python3 final.py             # later markouts with 95% ranges, LP vs holding path -> data/final.json
 python3 robust.py            # extra sensitivity checks -> data/robust.json
+python3 split.py             # inventory split (within 5 min vs after), fast-move counts -> data/split.json
 python3 extra.py             # day-level ranges, tie price, jump frequency, 'kept quoting' estimate -> data/extra.json
 python3 charts.py            # the PNGs
 python3 verify.py --chain    # recompute every headline number from raw files, separately, and check the article text

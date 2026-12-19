@@ -6,9 +6,10 @@ import numpy as np
 from collections import defaultdict
 H = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(H, 'data'); M = os.path.join(H, '..', 'nov-selloff', 'data')
 J = lambda d, f: json.load(gzip.open(os.path.join(d, f), 'rt') if f.endswith('gz') else open(os.path.join(d, f)))
-ART = open(os.path.join(H, 'X_article.md')).read(); ok = 0; bad = []
+ART = open(os.path.join(H, 'X_article.md')).read(); ART = ART[ART.index('-->') + 3:]; ok = 0; bad = []; TEXTS = []
 def chk(name, got, want, tol, text=None):
     global ok; good = abs(got - want) <= tol and (text is None or text in ART); ok += good
+    if text: TEXTS.append(text)
     if not good: bad.append(name)
     print(f"{'ok  ' if good else 'FAIL'} {name:<58} {got:>14,.4f}  article {want:>12,}  {text or ''}")
 utc = lambda d, h=0, m=0, s=0: dt.datetime(2026, 11, d, h, m, s, tzinfo=dt.timezone.utc).timestamp()
@@ -92,17 +93,47 @@ hs = float(N(ST) * price(ST) + Us(ST)); chk('Metric gap, % of starting value', h
 la = [(vs_hold(p, ST, END, 1) - vs_hold(p, ST, END, 0), vs_hold(p, ST, END, 0), z) for p, z in (('metric', mtv), ('v3', vtv))]; (a1, b1, z1), (a2, b2, z2) = la
 chk('end price where the two tie, % of size', (b2 / z2 - b1 / z1) / (a1 / z1 - a2 / z2), 157, .5, 'Below about $157')
 chk('start price', price(ST), 165.77, .005, '$165.77'); chk('end price', PE, 163.36, .005, '$163.36'); chk('at $135 Metric $k', vs_hold('metric', ST, END, 135) / 1e3, 79, .5, '$79k ahead'); chk('at $135 v3 $k', vs_hold('v3', ST, END, 135) / 1e3, -58, .5, '$58k behind')
-i = int(np.argmin(np.where(abs(mt - G0) < 5, mn, 0))); chk('big fill NVDA', -mn[i], 709.5, .05, '709.5 NVDA for $99,000'); chk('big fill $', mu[i], 99000, .5); chk('big fill at the trade $k', (mn[i] * price(mt[i]) + mu[i]) / 1e3, -1.9, .05, 'about $1.9k'); chk('break-even, days', 13604.37 / at('metric', ST, SUN, 300)[0] * (SUN - ST) / 86400, 13, .5, 'every 13 days'); chk('big fill 5 min later $k', (mn[i] * price(mt[i] + 300) + mu[i]) / 1e3, -13.6, .05, '$13.6k'); chk('Metric before Monday, 5 min $k', at('metric', ST, SUN, 300)[0] / 1e3, 7.4, .05, '$7.4k')
+i = int(np.argmin(np.where(abs(mt - G0) < 5, mn, 0))); chk('big fill NVDA', -mn[i], 709.5, .05, '709.5 NVDA for $99,000'); chk('big fill $', mu[i], 99000, .5, '$99,000'); chk('big fill at the trade $k', (mn[i] * price(mt[i]) + mu[i]) / 1e3, -1.9, .05, 'about $1.9k'); chk('break-even, days', 13604.37 / at('metric', ST, SUN, 300)[0] * (SUN - ST) / 86400, 13, .5, 'every 13 days'); chk('big fill 5 min later $k', (mn[i] * price(mt[i] + 300) + mu[i]) / 1e3, -13.6, .05, '$13.6k'); chk('Metric before Monday, 5 min $k', at('metric', ST, SUN, 300)[0] / 1e3, 7.4, .05, '$7.4k')
 chk('NVDA 5-min move at the jump %', (T5[0][int(utc(23, 14))][0] / T5[0][int(utc(23, 13, 55))][0] - 1) * 100, 17, .6, 'jumped 17% in five minutes'); chk('slide %', (PF / price(ST) - 1) * 100, -24, .5, 'fell 24%')
 print('== the gap'); q = inw(vt, G0, G1); g = at('v3', G0, G1); PG = price(G1)
-chk('Metric swaps inside the gap', int(((mt > G0 + 5) & (mt < G1 - 5)).sum()), 0, 0, 'no swaps for 94 minutes'); chk('gap minutes', (G1 - G0) / 60, 94, .5); chk('v3 swaps', int(q.sum()), 25702, 0, '25,702 swaps'); chk('v3 $M', g[1] / 1e6, 16.3, .05, '$16.3M'); chk('v3 at trade $k', g[0] / 1e3, 6.5, .05, '$6.5k'); x = vs_hold('v3', G0, G1, PG); chk('v3 vs hold $k', x / 1e3, -64.4, .05, '$64.4k behind'); chk('v3 vs hold % of size', x / tv(G0, G1) * 100, -3.2, .05, '3.2% of the pool'); V_ = float(N(G0 + 5) * price(G0) + Us(G0 + 5)); chk('Metric pool value after the big fill $k', V_ / 1e3, 695, 2, "Metric's roughly $695k"); chk('scaled: behind holding $k', x / tv(G0, G1) * V_ / 1e3, -22, .5, 'about $22k behind'); chk('scaled: earned at trades $k', g[0] / tv(G0, G1) * V_ / 1e3, 2, .5, 'about $2k at'); chk('Metric NVDA sold Sun 8pm to gap', -mn[inw(mt, SUN, G0 + 5)].sum(), 1405, .5, '1,405 NVDA')
+chk('Metric swaps inside the gap', int(((mt > G0 + 5) & (mt < G1 - 5)).sum()), 0, 0, 'no swaps for 94 minutes'); chk('gap minutes', (G1 - G0) / 60, 94, .5, 'the 94 minutes'); chk('v3 swaps', int(q.sum()), 25702, 0, '25,702 swaps'); chk('v3 $M', g[1] / 1e6, 16.3, .05, '$16.3M'); chk('v3 at trade $k', g[0] / 1e3, 6.5, .05, '$6.5k'); x = vs_hold('v3', G0, G1, PG); chk('v3 vs hold $k', x / 1e3, -64.4, .05, '$64.4k behind'); chk('v3 vs hold % of size', x / tv(G0, G1) * 100, -3.2, .05, '3.2% of the pool'); V_ = float(N(G0 + 5) * price(G0) + Us(G0 + 5)); chk('Metric pool value after the big fill $k', V_ / 1e3, 695, 2, "Metric's roughly $695k"); chk('scaled: behind holding $k', x / tv(G0, G1) * V_ / 1e3, -22, .5, 'about $22k behind'); chk('scaled: earned at trades $k', g[0] / tv(G0, G1) * V_ / 1e3, 2, .5, 'about $2k at'); chk('Metric NVDA sold Sun 8pm to gap', -mn[inw(mt, SUN, G0 + 5)].sum(), 1405, .5, '1,405 NVDA')
 chk('Uniswap protocol take $k', float((cu + cn * vp)[inw(vt, ST, END)].sum()) / 1e3, 10.7, .05, '$10.7k'); chk('Metric + curator take $k', -float(np.where(isn, sg * sp, sg)[inw(st_, ST, END)].sum()) / 1e3, 2.1, .05, '$2.1k')
+print('== second mentions and the first piece')
+chk('TL;DR: 5 min, Metric', bp(at('metric', ST, SUN, 300)), 8.4, .051, 'still up 8.4 bp'); chk('Metric, % of average size', hm / mtv * 100, -2.6, .05, '2.6% of the pool')
+chk('slide, again', (PF / price(ST) - 1) * 100, -24, .5, 'a 24% fall'); chk('$135 is close to the price just before the jump (13:50 UTC)', price(utc(23, 13, 50)), 135, 1.5, 'at $135, close to')
+chk('10%+ gaps, again', sum(x >= .10 for x in gp), 12, 0, 'opened 10% or more'); chk('95% range, again', hi, 13.3, .4, '95% range of 7.7')
+P1 = json.load(open(os.path.join(M, 'periods.json')))['week']; chk('first piece: LPs % (its periods.json)', P1['lp_pct'], -4.1, .05, 'between −4.1%'); chk('first piece: holding %', P1['hodl_pct'], -1.1, .05, 'and −1.1% in our first piece')
+chk('first piece gap = this gap', P1['diff'] - hm, 0, 1)
+print('== where a propAMM still loses')
+i = int(np.argmin(np.where(abs(mt - G0) < 5, mn, 0))); chk('big fill price', -mu[i] / mn[i], 139.53, .005, '$139.53 each'); chk('market price at that second', mp[i], 142.23, .005, '$142.23')
+def split(pool, a, b):
+    if pool == 'v3': q = inw(vt, a, b); n, u, p, t = vn[q], vu[q], vp[q], vt[q]
+    else: q = inw(mt, a, b); n, u, p, t = mn[q], mu[q], mp[q], mt[q]
+    p5 = PX(np.minimum(t + 300, END)); return float((n * (p5 - p)).sum()), float((n * (PE - p5)).sum())
+s1, s2 = split('metric', ST, END); chk('Metric: within 5 min $k', s1 / 1e3, -9.4, .05, '−$9.4k arrived within five minutes'); chk('Metric: after $k', s2 / 1e3, -9.4, .05, 'and −$9.4k after')
+chk('Metric: within 5 min, before Monday $k', split('metric', ST, SUN)[0] / 1e3, 1.8, .05, 'a gain of $1.8k')
+u1, u2 = split('v3', ST, END); chk('Uniswap: within 5 min $k', u1 / 1e3, -82.5, .05, '−$82.5k arrived within five minutes'); chk('Uniswap: after $k', u2 / 1e3, 89.1, .05, '+$89.1k after')
+q = inw(mt, ST, END); chk('split adds up, Metric: at trade + within 5 min + after + fees = vs holding', float((mn[q] * mp[q] + mu[q]).sum()) + s1 + s2 + float(np.where(isn, sg * PE, sg)[inw(st_, ST, END)].sum()) - hm, 0, .01)
+q = inw(vt, ST, END); chk('split adds up, Uniswap', float((vn[q] * vp[q] + vu[q]).sum()) + u1 + u2 - float((cu + cn * PE)[q].sum()) - hv, 0, .01)
+c5 = sorted(T5[0].items()); mv = np.array([abs(c / o - 1) for _, (o, c) in c5]); chk('days of 5-minute data', (c5[-1][0] - c5[0][0]) / 86400, 17, .5, 'In 17 days')
+chk('5-minute moves of 2%+', int((mv >= .02).sum()), 18, 0, '2% or more within a five-minute window 18 times'); chk('5-minute moves of 3%+', int((mv >= .03).sum()), 5, 0, '3% or more 5 times')
+fast = lambda t: np.array([abs(T5[0][int(x // 300 * 300)][1] / T5[0][int(x // 300 * 300)][0] - 1) >= .01 if int(x // 300 * 300) in T5[0] else False for x in t])
+q = inw(mt, ST, END); chk('Metric volume in fast windows %', abs(mu[q][fast(mt[q])]).sum() / abs(mu[q]).sum() * 100, 2, .5, 'Metric did only 2% of its volume'); q = inw(vt, ST, END); chk('Uniswap volume in fast windows %', abs(vu[q][fast(vt[q])]).sum() / abs(vu[q]).sum() * 100, 27, .5, 'Uniswap did 27%')
 if '--chain' in sys.argv:
     print('== chain'); from rpc import rpc
     P = '0xd4eb21209c4d6093f80b5b84f5c45cc093ea14a3'; F = '0x1f7d7550b1b028f7571e69a784071f0205fd2efa'; z = lambda a: '0' * 24 + a; call = lambda to, d: int(rpc('eth_call', [{'to': to, 'data': d}, 'latest']), 16)
-    chk('official factory returns this pool', call(F, '0x1698ee82' + z('5fc5360d0400a0fd4f2af552add042d716f1d168') + z('d0601ce157db5bdc3162bbac2a2c8af5320d9eec') + hex(500)[2:].zfill(64)) == int(P, 16), 1, 0); chk('fee, 1e-6', call(P, '0xddca3f43'), 500, 0)
+    chk('official factory returns this pool', call(F, '0x1698ee82' + z('5fc5360d0400a0fd4f2af552add042d716f1d168') + z('d0601ce157db5bdc3162bbac2a2c8af5320d9eec') + hex(500)[2:].zfill(64)) == int(P, 16), 1, 0); chk('fee, 1e-6', call(P, '0xddca3f43'), 500, 0, 'Uniswap v3 with a 0.05% fee')
     sl = rpc('eth_call', [{'to': P, 'data': '0x3850c7bd'}, 'latest'])[2:]; chk('feeProtocol (4 and 4 = a quarter each way)', int(sl[320:384], 16), 68, 0); SW = '0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67'
     for b in (115400000, 117000000, 118600000, 120500000, 121520000, 121900000):
         L = rpc('eth_getLogs', [{'address': P, 'topics': [SW], 'fromBlock': hex(b), 'toBlock': hex(b + 4999)}]); w = [r for r in raw if b <= r[0] < b + 5000]
         same = {(int(l['blockNumber'], 16), int(l['logIndex'], 16), int(l['data'][2:66], 16) % 2**256) for l in L} == {(r[0], r[1], int(r[5]) % 2**256) for r in w}; chk(f'swaps in blocks {b}+5000 identical ({len(w)})', same, 1, 0)
+# ---- every number in the article must be checked above, or be a definition listed here
+import re
+DEFS = ['INSERT IMAGE: 1_scale', 'INSERT IMAGE: 2_edge', 'INSERT IMAGE: 3_lp', '## 1.', '## 2.', '## 3.', '## 4.', '## 5.', '1. **Lag', '2. **Traders', '3. **Plain', '(1 and 2)', '(3)', 'Uniswap v3 with a 0.05% fee',  # fee is checked on chain with --chain
+        'Nov 16 to Tuesday morning Nov 24', 'Monday Nov 23', 'Sunday 8 pm ET', '13:55:46 UTC', '1, 5 and 15 minutes', 'Nov 20, 18:06 UTC', '5-minute candles', '1-minute after',
+        'five-minute window', 'five-minute windows that moved 1% or more', 'resampled whole hours 4,000 times', 'from Nov 6', 'Nov 2016 to Nov 2026', 'sections 1 and 3', 'section 5', 'Robinhood Chain',
+        'Monday Nov 16', 'ended at $163', 'Below about $157', 'Two pools', 'two pools', '24/7', 'v3', 'every 13 days', 'All 100 checks', 'Nov 16 to Sun Nov 22']
+spans = [(m.start(), m.end()) for t in TEXTS + DEFS for m in re.finditer(re.escape(t), ART)]
+loose = [m.group() for m in re.finditer(r'(?<![0-9A-Za-z])\$?[−+-]?\d(?:[\d,]*\d)?(?:\.\d+)?', ART[:ART.index('## Method')]) if not any(a <= m.start() and m.end() <= b for a, b in spans)]
+chk('numbers in the article that no check covers (' + ', '.join(loose) + ')', len(loose), 0, 0)
 print(f'\n{ok} passed, {len(bad)} failed', bad); sys.exit(bool(bad))
