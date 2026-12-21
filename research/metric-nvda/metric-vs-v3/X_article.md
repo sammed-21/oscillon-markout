@@ -43,7 +43,7 @@ A trade can look good when it happens and bad five minutes later, if the trader 
 
 Up to Sunday 8 pm ET, Metric's edge held. It was +6.3 bp at the trade and +8.4 bp five minutes later. The normal pool went from +4.3 bp to −2.0 bp: the price moved against its LPs by more than the fee they earned.
 
-The five-minute difference is 10.4 bp, with a 95% range of 7.7 to 13.3. Metric was ahead on each of the seven days before Monday, both at the trade and five minutes later.
+The five-minute difference is 10.4 bp, with a 95% range of 7.7 to 13.3. Metric was ahead on each of the seven days before Monday, both at the trade and five minutes later. It was also ahead 1 and 15 minutes after the trade, so the result doesn't depend on the five-minute choice.
 
 This is what propAMMs promise. A normal AMM's price is stale until someone trades against it, and that someone is often an arbitrageur. Metric moves its price first.
 
@@ -57,7 +57,7 @@ This chart compares each pool's LPs with someone who just held the same tokens. 
 - **The normal pool buys on the way down and sells on the way up.** NVDA came back to nearly where it started ($165.77 to $163.36), so that loss reversed and LPs kept the fees. They ended $40.3k ahead, of which $32.9k was fees, valued at the end price.
 - **Metric's pool was a net seller on both moves.** Traders bought NVDA from the pool during the fall, which helped LPs, and bought more just before the jump, which hurt them. They ended $15.1k behind. (That's 2.6% of the pool's average size, or 3.0% of its starting value: the gap between −4.1% and −1.1% in our first piece.)
 
-A single trade did much of the damage at Metric. At 13:55:46 UTC on Monday, someone bought 709.5 NVDA for $99,000, at $139.53 each. Our estimate of the market price at that second was $142.23, so at that moment it cost LPs about $1.9k. Five minutes later, the same trade had cost them $13.6k. Everything Metric's LPs had earned up to Sunday night, measured the same way, was $7.4k.
+A single trade did much of the damage at Metric. At 13:55:46 UTC on Monday, someone bought 709.5 NVDA for $99,000, at $139.53 each. Our estimate of the market price at that second was $142.23, so at that moment it cost LPs about $1.9k. Five minutes later NVDA was at $158.70, and the same 709.5 NVDA had cost them $13.6k. Everything Metric's LPs had earned up to Sunday night, measured the same way, was $7.4k.
 
 Count Monday in, and the five-minute result is negative for both pools: −6.0 bp for Metric and −5.7 bp for the normal pool. The jump hurt everyone who was quoting.
 
@@ -115,12 +115,12 @@ A propAMM removes the stale-price loss. It doesn't remove the loss to traders wh
 ## Method
 
 - **Metric pool:** 0xbc6426cdbce142dfbff33303dc0923509f61eedc, 25,430 swaps. Fees collected for Metric and the pool's curator ($2.1k) are taken off the LP result.
-- **Normal pool:** 0xd4eb21209c4d6093f80b5b84f5c45cc093ea14a3, from Uniswap's official v3 factory, 194,152 swaps. Uniswap's protocol takes a quarter of the fee ($10.7k), which is taken off too. LPs' share of the fees is $32.1k at each trade's price and $32.9k at the end price, because some fees are paid in NVDA.
+- **Normal pool:** 0xd4eb21209c4d6093f80b5b84f5c45cc093ea14a3, from Uniswap's official v3 factory, 194,152 swaps. Its fee is 0.05% of each trade, and a quarter of that goes to Uniswap's protocol ($10.7k), which is taken off too. LPs keep three times the protocol's share: $32.1k at each trade's price, or $32.9k at the end price, because some fees are paid in NVDA.
 - **Rebuilding the normal pool:** we replayed every deposit and withdrawal since it was created. Our liquidity matched the figure the pool logged on every one of its swaps.
 - **Pool size:** the average of 5-minute snapshots, at the 24/7 price. Percentages in sections 1 and 3 use this average; the 3.2% in section 5 uses the average over the 94 minutes.
 - **LPs vs holding:** every token the pool gained or lost through trades, valued at the 24/7 price, minus fees taken by others. Deposits and withdrawals don't count as gains or losses.
 - **95% ranges:** we resampled whole hours 4,000 times, so busy hours count as one event and not thousands. Resampling whole days instead gives 8.6 to 12.6, but with only seven days that range is less reliable, so we use the wider one.
 - **Fast moves:** Hyperliquid 5-minute candles from Nov 6, open to close. **Opening gaps:** Yahoo daily prices, Nov 2016 to Nov 2026, 2,518 trading days.
-- **Checks:** verify.py recomputes every number in this piece from the raw files with separate code and compares it with this text. It also fails if the text contains a number it doesn't check. All 100 checks pass, including spot checks against the chain.
+- **Checks:** verify.py recomputes every number in this piece from the raw files with separate code and compares it with this text. It also fails if the text contains a number it doesn't check. All 109 checks pass, including spot checks against the chain.
 
 [Code and data on GitHub](https://github.com/sammed-21/oscillon-markout/tree/main/research/metric-nvda/metric-vs-v3). If you find a mistake, tell us.
