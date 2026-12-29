@@ -1,0 +1,3 @@
+__pycache__/
+# full 465-pool swap download (~128 MB, over GitHub limit); rebuild with: python3 universe.py --fetch
+data/swaps_all.json.gz
